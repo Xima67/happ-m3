@@ -60,7 +60,11 @@ object Prefs {
                 selectedId = if (o.isNull("selectedId")) null else o.optString("selectedId").ifEmpty { null },
                 subscriptionUrl = if (o.isNull("subscriptionUrl")) null else o.optString("subscriptionUrl").ifEmpty { null },
                 sortByPing = o.optBoolean("sortByPing", false),
-                updateUrl = if (o.isNull("updateUrl")) null else o.optString("updateUrl").ifEmpty { null },
+                updateUrl = when {
+                    !o.has("updateUrl") -> AppSettings.DEFAULT_UPDATE_URL
+                    o.isNull("updateUrl") -> null
+                    else -> o.optString("updateUrl").ifEmpty { null }
+                },
                 autoCheckUpdates = o.optBoolean("autoCheckUpdates", true)
             )
         } catch (e: Exception) {

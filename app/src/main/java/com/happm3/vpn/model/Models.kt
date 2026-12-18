@@ -18,6 +18,10 @@ data class AppSettings(
     val selectedId: String? = null,
     val subscriptionUrl: String? = null,
     val sortByPing: Boolean = false,
-    val updateUrl: String? = null,
+    val updateUrl: String? = DEFAULT_UPDATE_URL,
     val autoCheckUpdates: Boolean = true
-)
+) {
+    companion object {
+        const val DEFAULT_UPDATE_URL = "https://xima67.github.io/happ-m3/update.json"
+    }
+}

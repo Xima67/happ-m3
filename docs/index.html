@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Happ M3 — VPN-клиент в стиле Material 3</title>
+  <meta name="description" content="Happ M3 — открытый VPN-клиент для Android и Windows на базе ядра Xray: VLESS, VMess, Trojan, Shadowsocks, подписки, сортировка по пингу и OTA-обновления.">
+  <style>
+    :root {
+      --bg: #071320;
+      --panel: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #edf6fb;
+      --muted: #9bb3c4;
+      --accent: #18c2b0;
+      --accent-2: #2f7df6;
+      --warm: #ff9f1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(47, 125, 246, 0.28), transparent 60%),
+        radial-gradient(800px 500px at 0% 0%, rgba(24, 194, 176, 0.22), transparent 55%),
+        var(--bg);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+    header { display: flex; align-items: center; gap: 18px; margin-bottom: 34px; }
+    .logo {
+      width: 78px; height: 78px; flex: 0 0 78px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #0fb5a5, #1668d9);
+      display: grid; place-items: center;
+      box-shadow: 0 14px 40px rgba(22, 104, 217, 0.35);
+    }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 17px; }
+    .hero {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      margin-bottom: 26px;
+    }
+    .hero p { margin: 0 0 18px; color: #cfe0ea; font-size: 17px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 10px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      color: #04212b;
+      background: linear-gradient(135deg, var(--accent), #6ee7d4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn.secondary {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 26px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; color: var(--muted); }
+    .card .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .card a { color: #7ee8dc; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .features li {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #d6e6ef;
+      font-size: 15px;
+    }
+    .features strong { color: #fff; display: block; margin-bottom: 2px; }
+    footer { margin-top: 36px; color: var(--muted); font-size: 14px; }
+    footer a { color: #7ee8dc; }
+    code { background: rgba(255, 255, 255, 0.08); padding: 1px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M54 23L78 31.5V51.5C78 66.5 67.5 78 54 84C40.5 78 30 66.5 30 51.5V31.5L54 23Z" fill="white"/>
+          <path d="M58 34L42 56H51.5L49 73L66 47H55.5L58 34Z" fill="#FF7A00"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Happ M3</h1>
+        <p class="subtitle">VPN-клиент в стиле Material 3 для Android и Windows на базе ядра Xray</p>
+      </div>
+    </header>
+
+    <section class="hero">
+      <p>Открытый исходный код, протоколы VLESS (включая Reality), VMess, Trojan и Shadowsocks, подписки, проверка пинга и OTA-обновления.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3.apk">Скачать APK для Android</a>
+        <a class="btn secondary" href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3-Setup.exe">Скачать для Windows</a>
+        <a class="btn secondary" href="https://github.com/Xima67/happ-m3">Исходный код на GitHub</a>
+      </div>
+    </section>
+
+    <div class="grid">
+      <article class="card">
+        <h2>Android</h2>
+        <p class="meta">Версия 1.1.0 · Android 8.0+ · APK, debug-подпись</p>
+        <p>Материальный дизайн, динамические цвета, собственный фон из галереи, сортировка серверов по пингу и обновления прямо из приложения.</p>
+        <a href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3.apk">HappM3.apk</a>
+      </article>
+      <article class="card">
+        <h2>Windows</h2>
+        <p class="meta">Версия 1.0.0 · Windows 10/11 x64 · установщик</p>
+        <p>WPF-клиент с ядром Xray, системным прокси и установщиком. Пользовательские данные хранятся в профиле пользователя.</p>
+        <a href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3-Setup.exe">HappM3-Setup.exe</a>
+      </article>
+      <article class="card">
+        <h2>Обновления</h2>
+        <p class="meta">Манифест OTA для Android</p>
+        <p>Приложение проверяет манифест на GitHub Pages, сверяет версию и SHA-256 APK и запускает установку.</p>
+        <a href="update.json">update.json</a>
+      </article>
+    </div>
+
+    <ul class="features">
+      <li><strong>Ядро Xray</strong>VLESS + Reality, VMess, Trojan, Shadowsocks</li>
+      <li><strong>Подписки</strong>base64-список или список ссылок</li>
+      <li><strong>Пинг</strong>проверка задержки и сортировка быстрых серверов</li>
+      <li><strong>Material 3</strong>тёмная и светлая темы, акцентные цвета</li>
+      <li><strong>Свой фон</strong>фотография из галереи на Android</li>
+      <li><strong>OTA</strong>обновление APK с проверкой контрольной суммы</li>
+    </ul>
+
+    <footer>
+      Проект на GitHub: <a href="https://github.com/Xima67/happ-m3">Xima67/happ-m3</a>.
+      Используются сторонние компоненты Xray-core, libv2ray и Wintun.
+    </footer>
+  </div>
+</body>
+</html>

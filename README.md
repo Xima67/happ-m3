@@ -41,7 +41,7 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Обновления Android
 
-В настройках приложения укажите ссылку на `update.json` или напрямую на APK. Пример `update.json`:
+В настройках приложения уже указан адрес манифеста обновлений GitHub Pages: `https://xima67.github.io/happ-m3/update.json`. Его можно заменить на свой `update.json` или прямую ссылку на APK. Пример `update.json`:
 
 ```json
 {
