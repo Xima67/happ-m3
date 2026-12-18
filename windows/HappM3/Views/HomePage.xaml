@@ -1,0 +1,122 @@
+<UserControl x:Class="HappM3.Views.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="780" HorizontalAlignment="Stretch">
+            <Grid Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Главная" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Подключение и статистика" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource SurfaceContainerHigh}" CornerRadius="16" Padding="12,7">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Background="{DynamicResource ErrorContainer}" CornerRadius="16" Padding="14,12" Margin="0,0,0,14" Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource OnErrorContainer}" FontSize="13" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="20,24" Margin="0,0,0,16">
+                <StackPanel HorizontalAlignment="Center">
+                    <Button x:Name="PowerButton" Click="PowerButton_Click" Cursor="Hand" FocusVisualStyle="{x:Null}" ToolTip="{Binding PowerTooltip}" Width="220" Height="220">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid Width="220" Height="220" Background="Transparent">
+                                    <Border CornerRadius="110" Background="{Binding PowerBackground}"/>
+                                    <Border CornerRadius="110" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" Opacity="0.6"/>
+                                    <Path x:Name="Spinner" Width="192" Height="192" Stretch="None" Stroke="{DynamicResource Primary}" StrokeThickness="5"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M 96,8 A 88,88 0 1 1 8,96" RenderTransformOrigin="0.5,0.5"
+                                          Visibility="{Binding IsTransitioning, Converter={StaticResource BoolToVis}}">
+                                        <Path.RenderTransform>
+                                            <RotateTransform Angle="0"/>
+                                        </Path.RenderTransform>
+                                        <Path.Triggers>
+                                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever">
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:0.9"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </Path.Triggers>
+                                    </Path>
+                                    <TextBlock Text="&#xE7E8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="64" Foreground="{Binding PowerForeground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <TextBlock Text="{Binding DurationText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                    <TextBlock Text="{Binding HintText}" FontSize="13" Foreground="{DynamicResource OnSurfaceVariant}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Button Click="SelectedServer_Click" Cursor="Hand" FocusVisualStyle="{x:Null}" Margin="0,0,0,16">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Card" Background="{DynamicResource SurfaceContainerLow}" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="20" Padding="16,14">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource SurfaceContainerHigh}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="42" Height="42" CornerRadius="14" Background="{DynamicResource SecondaryContainer}">
+                        <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="{DynamicResource OnSecondaryContainer}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="Выбранный сервер" FontSize="11" Foreground="{DynamicResource OnSurfaceVariant}"/>
+                        <TextBlock Text="{Binding SelectedName}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding SelectedDetail}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource OnSurfaceVariant}" VerticalAlignment="Center"/>
+                </Grid>
+            </Button>
+
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="16,14">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource SecondaryContainer}">
+                            <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource OnSecondaryContainer}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Получено" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}"/>
+                            <TextBlock Text="{Binding TrafficDownText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="16,14">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource SecondaryContainer}">
+                            <TextBlock Text="&#xE898;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource OnSecondaryContainer}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Отправлено" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}"/>
+                            <TextBlock Text="{Binding TrafficUpText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock Text="{Binding ModeHint}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

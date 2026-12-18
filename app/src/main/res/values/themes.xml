@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.HappM3" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFBFE</item>
+    </style>
+</resources>

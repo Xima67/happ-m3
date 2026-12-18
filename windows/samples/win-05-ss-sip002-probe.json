@@ -1,0 +1,1 @@
+{"log":{"loglevel":"warning"},"inbounds":[{"tag":"probe-in","protocol":"socks","listen":"127.0.0.1","port":10810,"settings":{"auth":"noauth","udp":false}}],"outbounds":[{"tag":"proxy","protocol":"shadowsocks","mux":{"enabled":false},"settings":{"servers":[{"address":"ss.example.com","port":8388,"method":"aes-256-gcm","password":"secret"}]},"streamSettings":{"network":"tcp"}}]}

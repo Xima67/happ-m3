@@ -1,2 +1,61 @@
-# happ-m3
-впн клиент с открытым кодом, и material 3 дизайном
+# Happ M3
+
+VPN-клиент в стиле Material 3 для Android и Windows на базе ядра Xray.
+
+## Возможности
+
+- Протоколы VLESS (включая Reality), VMess, Trojan и Shadowsocks.
+- Импорт серверов по ссылкам и подпискам (base64-список или список ссылок).
+- Проверка задержки серверов и сортировка по пингу.
+- Material 3: светлая и тёмная тема, динамические цвета Android 12+, выбор акцентного цвета.
+- Собственный фон приложения из галереи (Android).
+- OTA-обновления Android: проверка по `update.json` или прямой ссылке на APK, проверка SHA-256, установка через FileProvider.
+- Windows-версия на WPF (.NET 10): то же ядро Xray, системный прокси, установщик.
+
+## Структура
+
+- `app/` — Android-приложение (Kotlin, Jetpack Compose, Material 3).
+- `windows/HappM3/` — WPF-клиент для Windows.
+- `windows/HappM3.Core/` — общая логика: парсинг ссылок, генерация конфигурации Xray, настройки.
+- `windows/HappM3.SelfTest/` — самопроверки парсера и конфигурации.
+- `windows/HappM3.Setup/` и `windows/make-setup.ps1` — установщик Windows.
+- `windows/samples/` — примеры конфигураций Xray для отладки.
+
+## Сборка Android
+
+Требования: JDK 17, Android SDK (platform 35, build-tools), Gradle 8.11+.
+
+1. Создайте `local.properties` с путём к SDK: `sdk.dir=C\:\\Android`.
+2. Положите `libv2ray.aar` в `app/libs/`.
+3. Выполните `gradle :app:assembleDebug` (или `gradlew` при наличии обёртки).
+
+APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Сборка Windows
+
+Требования: .NET SDK 10 для Windows.
+
+1. Положите в `windows/HappM3/Assets/` файлы `xray.exe`, `wintun.dll`, `geoip.dat`, `geosite.dat`.
+2. Соберите приложение: `dotnet publish windows/HappM3/HappM3.csproj -c Release -r win-x64 -o windows/release`.
+3. Соберите установщик: `powershell -ExecutionPolicy Bypass -File windows/make-setup.ps1`.
+
+## Обновления Android
+
+В настройках приложения укажите ссылку на `update.json` или напрямую на APK. Пример `update.json`:
+
+```json
+{
+  "versionCode": 3,
+  "versionName": "1.2.0",
+  "apkUrl": "HappM3.apk",
+  "sha256": "0123456789abcdef...",
+  "notes": "Что нового"
+}
+```
+
+`apkUrl` может быть абсолютным или относительным от адреса манифеста. Приложение сверяет `versionCode`, скачивает APK, проверяет SHA-256 и запускает системный установщик.
+
+## Примечания
+
+- Бинарные зависимости и готовые сборки (APK, EXE, установщик) в репозиторий не включены.
+- Проект использует сторонние компоненты Xray-core, libv2ray и Wintun; при распространении соблюдайте их лицензии.

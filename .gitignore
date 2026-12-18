@@ -1,0 +1,38 @@
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
+captures/
+.cxx/
+*.iml
+.idea/
+
+# Binary dependencies (add manually before building)
+app/libs/*.aar
+windows/HappM3/Assets/xray.exe
+windows/HappM3/Assets/wintun.dll
+windows/HappM3/Assets/geoip.dat
+windows/HappM3/Assets/geosite.dat
+
+# .NET / Windows build outputs
+windows/**/bin/
+windows/**/obj/
+windows/publish/
+windows/release/
+windows/dist/
+windows/setup/
+windows/HappM3.Setup/payload/
+windows/HappM3.exe
+*.pdb
+*.user
+
+# OS / editors
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
