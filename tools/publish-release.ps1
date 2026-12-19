@@ -152,7 +152,7 @@ function Send-ReleaseAsset {
         [string]$FilePath,
         [string]$Name
     )
-    $uri = "$UploadUrl?name=$([uri]::EscapeDataString($Name))"
+    $uri = "${UploadUrl}?name=$([uri]::EscapeDataString($Name))"
     $curlArgs = @(
         '-sS', '--fail-with-body', '--max-time', '900', '-X', 'POST',
         '-H', "Authorization: Bearer $script:GitHubToken",
