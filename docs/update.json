@@ -1,7 +1,9 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
-  "apkUrl": "https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3.apk",
-  "sha256": "c462ec98f378d6cb433635a4ac922233a206fafd5c12bf94dedb6bf1ecf8788b",
-  "notes": "Happ M3 1.1.0: OTA-обновления, сортировка серверов по пингу, свой фон приложения, обновлённая иконка Android (бирюзово-синяя) и улучшения интерфейса."
+    "versionCode":  3,
+    "versionName":  "1.2.0",
+    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.2.0/HappM3.apk",
+    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.2.0/HappM3-Setup.exe",
+    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.2.0",
+    "sha256":  "4fa3e88d650cddfe655f83552fbe841985b64c2cd6fb7b708d1ac435e77fa312",
+    "notes":  "Happ M3 1.2.0: ускоренная работа на телефонах, тёмная иконка, автоматическое обновление новых сборок с GitHub и улучшенная плавность интерфейса."
 }
