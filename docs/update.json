@@ -1,9 +1,9 @@
 {
-    "versionCode":  3,
-    "versionName":  "1.2.0",
-    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.2.0/HappM3.apk",
-    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.2.0/HappM3-Setup.exe",
-    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.2.0",
-    "sha256":  "4fa3e88d650cddfe655f83552fbe841985b64c2cd6fb7b708d1ac435e77fa312",
-    "notes":  "Happ M3 1.2.0: ускоренная работа на телефонах, тёмная иконка, автоматическое обновление новых сборок с GitHub и улучшенная плавность интерфейса."
+    "versionCode":  4,
+    "versionName":  "1.2.1",
+    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.2.1/HappM3.apk",
+    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.2.1/HappM3-Setup.exe",
+    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.2.1",
+    "sha256":  "e6f915d88553ecb3a0276a6629dbf420b0619ccb5ef45eb5a55c0af0a6c26c62",
+    "notes":  "Happ M3 1.2.1: исправлена повышенная нагрузка и лаги при проверке пинга, сортировка по пингу включена по умолчанию, добавлена удобная кнопка проверки всех серверов."
 }
