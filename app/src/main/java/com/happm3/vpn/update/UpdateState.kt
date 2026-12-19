@@ -6,5 +6,6 @@ data class UpdateUiState(
     val downloading: Boolean = false,
     val progress: Float? = null,
     val error: String? = null,
-    val localApkPath: String? = null
+    val localApkPath: String? = null,
+    val autoUpdate: Boolean = false
 )

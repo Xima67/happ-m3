@@ -9,7 +9,8 @@ VPN-клиент в стиле Material 3 для Android и Windows на баз�
 - Проверка задержки серверов и сортировка по пингу.
 - Material 3: светлая и тёмная тема, динамические цвета Android 12+, выбор акцентного цвета.
 - Собственный фон приложения из галереи (Android).
-- OTA-обновления Android: проверка по `update.json` или прямой ссылке на APK, проверка SHA-256, установка через FileProvider.
+- Тёмная адаптивная иконка Android и оптимизации для быстрой работы на телефонах.
+- OTA-обновления Android: проверка по `update.json` или прямой ссылке на APK, проверка SHA-256, установка через FileProvider. Автопроверка выполняется при запуске и возврате в приложение, новая сборка автоматически скачивается и передаётся системному установщику.
 - Windows-версия на WPF (.NET 10): то же ядро Xray, системный прокси, установщик.
 
 ## Структура
@@ -20,6 +21,7 @@ VPN-клиент в стиле Material 3 для Android и Windows на баз�
 - `windows/HappM3.SelfTest/` — самопроверки парсера и конфигурации.
 - `windows/HappM3.Setup/` и `windows/make-setup.ps1` — установщик Windows.
 - `windows/samples/` — примеры конфигураций Xray для отладки.
+- `tools/publish-release.ps1` — сборка и публикация новой версии на GitHub.
 
 ## Сборка Android
 
@@ -53,7 +55,18 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
 }
 ```
 
-`apkUrl` может быть абсолютным или относительным от адреса манифеста. Приложение сверяет `versionCode`, скачивает APK, проверяет SHA-256 и запускает системный установщик.
+`apkUrl` может быть абсолютным или относительным от адреса манифеста. Приложение сверяет `versionCode`, скачивает APK, проверяет SHA-256 и запускает системный установщик. Если `autoCheckUpdates` включён (по умолчанию), проверка происходит при запуске и возврате в приложение; найденное обновление скачивается автоматически. Android всё равно запрашивает подтверждение установки и разрешение на установку из неизвестных источников.
+
+## Публикация новой сборки
+
+Скрипт `tools/publish-release.ps1` автоматизирует выпуск: увеличивает версию (по умолчанию следующий minor и `versionCode + 1`), запускает тесты и сборку APK, коммитит и отправляет исходники в `main`, создаёт GitHub Release с тегом `v<версия>`, загружает `HappM3.apk` и `HappM3-Setup.exe`, затем обновляет `docs/update.json` на GitHub Pages.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/publish-release.ps1
+powershell -ExecutionPolicy Bypass -File tools/publish-release.ps1 -Version 1.2.1 -Notes "Исправления"
+```
+
+Нужны JDK 17, Gradle 8.11+, Android SDK 35, Git и токен GitHub с правами `repo`. Токен берётся из переменной `GITHUB_TOKEN` или из Windows Credential Manager (цель `GitHub - https://api.github.com/Xima67`). Пути к инструментам можно переопределить переменными `JAVA_HOME`, `GRADLE_USER_HOME`, `ANDROID_HOME`, `GRADLE_BIN`, `GIT_EXE`. Для повторной публикации уже собранного APK используйте `-SkipBuild`.
 
 ## Примечания
 

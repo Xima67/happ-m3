@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.happm3.vpn.model.AppSettings
+import com.happm3.vpn.model.Profile
 import com.happm3.vpn.ui.HappTheme
 import com.happm3.vpn.ui.HomeScreen
 import com.happm3.vpn.ui.ServersScreen
@@ -168,10 +170,14 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         val path = pendingInstallPath
-        if (path != null && canInstallPackages()) {
-            pendingInstallPath = null
-            launchInstaller(path)
+        if (path != null) {
+            if (canInstallPackages()) {
+                pendingInstallPath = null
+                launchInstaller(path)
+            }
+            return
         }
+        viewModel.autoCheckForUpdates()
     }
 
     private fun requestConnect(profileId: String) {
@@ -236,13 +242,6 @@ private fun AppRoot(
 ) {
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val pings by viewModel.pings.collectAsStateWithLifecycle()
-    val busy by viewModel.busy.collectAsStateWithLifecycle()
-    val coreVersion by viewModel.coreVersion.collectAsStateWithLifecycle()
-    val vpnState by viewModel.vpnState.collectAsStateWithLifecycle()
-    val traffic by viewModel.traffic.collectAsStateWithLifecycle()
-    val hasCustomBackground by viewModel.hasCustomBackground.collectAsStateWithLifecycle()
-    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
 
     val selected = profiles.firstOrNull { it.id == settings.selectedId } ?: profiles.firstOrNull()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -299,10 +298,9 @@ private fun AppRoot(
                 .padding(innerPadding)
         ) {
             when (tab) {
-                0 -> HomeScreen(
+                0 -> HomeTab(
+                    viewModel = viewModel,
                     selected = selected,
-                    vpnState = vpnState,
-                    traffic = traffic,
                     onConnect = { selected?.let { onConnect(it.id) } },
                     onDisconnect = onDisconnect,
                     onOpenServers = { tab = 1 },
@@ -310,99 +308,177 @@ private fun AppRoot(
                         .fillMaxSize()
                         .statusBarsPadding()
                 )
-                1 -> ServersScreen(
+                1 -> ServersTab(
+                    viewModel = viewModel,
                     profiles = profiles,
                     selectedId = selected?.id,
-                    pings = pings,
-                    busy = busy,
                     hasSubscription = !settings.subscriptionUrl.isNullOrBlank(),
                     sortByPing = settings.sortByPing,
-                    onSortByPingChange = viewModel::setSortByPing,
-                    onSelect = viewModel::selectProfile,
-                    onPing = viewModel::ping,
-                    onPingAll = viewModel::pingAll,
-                    onDelete = viewModel::deleteProfile,
-                    onImport = viewModel::importText,
-                    onRefreshSubscription = viewModel::refreshSubscription,
                     modifier = Modifier.fillMaxSize()
                 )
-                else -> SettingsScreen(
+                else -> SettingsTab(
+                    viewModel = viewModel,
                     settings = settings,
-                    busy = busy,
-                    coreVersion = coreVersion,
-                    updateState = updateState,
-                    hasCustomBackground = hasCustomBackground,
-                    versionName = BuildConfig.VERSION_NAME,
-                    versionCode = BuildConfig.VERSION_CODE,
-                    onThemeModeChange = viewModel::setThemeMode,
-                    onSeedColorChange = viewModel::setSeedColor,
-                    onDynamicColorChange = viewModel::setDynamicColor,
-                    onMtuChange = viewModel::setMtu,
-                    onSubscriptionUrlChange = viewModel::setSubscriptionUrl,
-                    onRefreshSubscription = viewModel::refreshSubscription,
                     onPickBackground = onPickBackground,
-                    onClearBackground = viewModel::clearCustomBackground,
-                    onUpdateUrlChange = viewModel::setUpdateUrl,
-                    onAutoCheckUpdatesChange = viewModel::setAutoCheckUpdates,
-                    onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
-                    onCancelUpdateDownload = viewModel::cancelUpdateDownload,
                     modifier = Modifier.fillMaxSize()
                 )
             }
         }
     }
 
+    UpdateDialogs(viewModel = viewModel)
+}
+
+@Composable
+private fun HomeTab(
+    viewModel: AppViewModel,
+    selected: Profile?,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onOpenServers: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val vpnState by viewModel.vpnState.collectAsStateWithLifecycle()
+    val traffic = viewModel.traffic.collectAsStateWithLifecycle()
+    HomeScreen(
+        selected = selected,
+        vpnState = vpnState,
+        traffic = traffic,
+        onConnect = onConnect,
+        onDisconnect = onDisconnect,
+        onOpenServers = onOpenServers,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun ServersTab(
+    viewModel: AppViewModel,
+    profiles: List<Profile>,
+    selectedId: String?,
+    hasSubscription: Boolean,
+    sortByPing: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val pings by viewModel.pings.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    ServersScreen(
+        profiles = profiles,
+        selectedId = selectedId,
+        pings = pings,
+        busy = busy,
+        hasSubscription = hasSubscription,
+        sortByPing = sortByPing,
+        onSortByPingChange = viewModel::setSortByPing,
+        onSelect = viewModel::selectProfile,
+        onPing = viewModel::ping,
+        onPingAll = viewModel::pingAll,
+        onDelete = viewModel::deleteProfile,
+        onImport = viewModel::importText,
+        onRefreshSubscription = viewModel::refreshSubscription,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun SettingsTab(
+    viewModel: AppViewModel,
+    settings: AppSettings,
+    onPickBackground: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val coreVersion by viewModel.coreVersion.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val hasCustomBackground by viewModel.hasCustomBackground.collectAsStateWithLifecycle()
+    SettingsScreen(
+        settings = settings,
+        busy = busy,
+        coreVersion = coreVersion,
+        updateState = updateState,
+        hasCustomBackground = hasCustomBackground,
+        versionName = BuildConfig.VERSION_NAME,
+        versionCode = BuildConfig.VERSION_CODE,
+        onThemeModeChange = viewModel::setThemeMode,
+        onSeedColorChange = viewModel::setSeedColor,
+        onDynamicColorChange = viewModel::setDynamicColor,
+        onMtuChange = viewModel::setMtu,
+        onSubscriptionUrlChange = viewModel::setSubscriptionUrl,
+        onRefreshSubscription = viewModel::refreshSubscription,
+        onPickBackground = onPickBackground,
+        onClearBackground = viewModel::clearCustomBackground,
+        onUpdateUrlChange = viewModel::setUpdateUrl,
+        onAutoCheckUpdatesChange = viewModel::setAutoCheckUpdates,
+        onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+        onCancelUpdateDownload = viewModel::cancelUpdateDownload,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun UpdateDialogs(viewModel: AppViewModel) {
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val available = updateState.available
-    if (available != null) {
-        if (updateState.downloading) {
-            AlertDialog(
-                onDismissRequest = {},
-                title = { Text("Загрузка обновления") },
-                text = {
-                    Column {
-                        Text("Happ M3 ${available.versionName}")
-                        Spacer(Modifier.height(12.dp))
-                        val progress = updateState.progress
-                        if (progress != null) {
-                            LinearProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(if (progress != null) "Загружено ${(progress * 100).toInt()}%" else "Загрузка…")
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = viewModel::cancelUpdateDownload) {
-                        Text("Отмена")
-                    }
-                }
-            )
-        } else {
-            AlertDialog(
-                onDismissRequest = viewModel::dismissUpdate,
-                title = { Text("Доступно обновление ${available.versionName}") },
-                text = {
-                    Column {
-                        Text("Установлена версия ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                        Spacer(Modifier.height(8.dp))
-                        Text(available.notes ?: "Что нового — не указано.")
-                    }
-                },
-                confirmButton = {
-                    Button(onClick = viewModel::downloadUpdate) {
-                        Text("Скачать и установить")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = viewModel::dismissUpdate) {
-                        Text("Позже")
-                    }
-                }
-            )
+
+    LaunchedEffect(available?.versionCode, updateState.autoUpdate) {
+        if (available != null && updateState.autoUpdate) {
+            viewModel.downloadUpdate()
         }
+    }
+
+    if (available == null) return
+
+    if (updateState.downloading || updateState.autoUpdate) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Загрузка обновления") },
+            text = {
+                Column {
+                    Text("Happ M3 ${available.versionName}")
+                    Spacer(Modifier.height(12.dp))
+                    val progress = updateState.progress
+                    if (progress != null) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (progress != null) "Загружено ${(progress * 100).toInt()}%" else "Загрузка…")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::cancelUpdateDownload,
+                    enabled = updateState.downloading
+                ) {
+                    Text("Отмена")
+                }
+            }
+        )
+    } else {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissUpdate,
+            title = { Text("Доступно обновление ${available.versionName}") },
+            text = {
+                Column {
+                    Text("Установлена версия ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    Spacer(Modifier.height(8.dp))
+                    Text(available.notes ?: "Что нового — не указано.")
+                }
+            },
+            confirmButton = {
+                Button(onClick = viewModel::downloadUpdate) {
+                    Text("Скачать и установить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissUpdate) {
+                    Text("Позже")
+                }
+            }
+        )
     }
 }

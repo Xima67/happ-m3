@@ -42,6 +42,7 @@ class HappVpnService : VpnService() {
     private var tunInterface: ParcelFileDescriptor? = null
     private var statsJob: Job? = null
     private var activeProfileId: String? = null
+    private var coreEnvReady = false
 
     private val callback = object : CoreCallbackHandler {
         override fun startup(): Long {
@@ -63,12 +64,6 @@ class HappVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        try {
-            Seq.setContext(applicationContext)
-            Libv2ray.initCoreEnv(filesDir.absolutePath, "")
-        } catch (t: Throwable) {
-            Log.e(TAG, "Failed to init core env", t)
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -109,18 +104,18 @@ class HappVpnService : VpnService() {
     }
 
     private fun connect(profileId: String) {
-        startAsForeground(buildNotification("Подключение…"))
-
         val status = VpnState.state.value.status
         if (status == VpnStatus.CONNECTING || status == VpnStatus.CONNECTED || status == VpnStatus.DISCONNECTING) {
             return
         }
+        startAsForeground(buildNotification("Подключение…"))
 
         activeProfileId = profileId
         VpnState.setState(VpnUiState(status = VpnStatus.CONNECTING, activeProfileId = profileId))
 
         scope.launch {
             try {
+                ensureCoreEnv()
                 val profiles = Prefs.loadProfiles(applicationContext)
                 val settings = Prefs.loadSettings(applicationContext)
                 val profile = profiles.firstOrNull { it.id == profileId }
@@ -168,6 +163,13 @@ class HappVpnService : VpnService() {
                 stopSelf()
             }
         }
+    }
+
+    private fun ensureCoreEnv() {
+        if (coreEnvReady) return
+        Seq.setContext(applicationContext)
+        Libv2ray.initCoreEnv(filesDir.absolutePath, "")
+        coreEnvReady = true
     }
 
     private fun disconnect() {

@@ -33,9 +33,10 @@
     .logo {
       width: 78px; height: 78px; flex: 0 0 78px;
       border-radius: 22px;
-      background: linear-gradient(135deg, #0fb5a5, #1668d9);
+      background: linear-gradient(135deg, #07111f, #0b2b3f 55%, #0e5363);
+      border: 1px solid rgba(126, 232, 220, 0.22);
       display: grid; place-items: center;
-      box-shadow: 0 14px 40px rgba(22, 104, 217, 0.35);
+      box-shadow: 0 14px 40px rgba(2, 10, 18, 0.55);
     }
     h1 { margin: 0; font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.02em; }
     .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 17px; }
@@ -109,29 +110,29 @@
     <section class="hero">
       <p>Открытый исходный код, протоколы VLESS (включая Reality), VMess, Trojan и Shadowsocks, подписки, проверка пинга и OTA-обновления.</p>
       <div class="actions">
-        <a class="btn" href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3.apk">Скачать APK для Android</a>
-        <a class="btn secondary" href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3-Setup.exe">Скачать для Windows</a>
-        <a class="btn secondary" href="https://github.com/Xima67/happ-m3">Исходный код на GitHub</a>
+        <a class="btn" data-download="apk" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3.apk">Скачать APK для Android</a>
+        <a class="btn secondary" data-download="setup" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3-Setup.exe">Скачать для Windows</a>
+        <a class="btn secondary" data-release href="https://github.com/Xima67/happ-m3/releases/latest">Релизы на GitHub</a>
       </div>
     </section>
 
     <div class="grid">
       <article class="card">
         <h2>Android</h2>
-        <p class="meta">Версия 1.1.0 · Android 8.0+ · APK, debug-подпись</p>
-        <p>Материальный дизайн, динамические цвета, собственный фон из галереи, сортировка серверов по пингу и обновления прямо из приложения.</p>
-        <a href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3.apk">HappM3.apk</a>
+        <p class="meta" id="android-meta">Версия 1.2.0 · Android 8.0+ · APK, debug-подпись</p>
+        <p>Тёмная иконка, ускоренная работа, динамические цвета, свой фон, сортировка по пингу и автообновление с GitHub.</p>
+        <a data-download="apk" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3.apk">HappM3.apk</a>
       </article>
       <article class="card">
         <h2>Windows</h2>
         <p class="meta">Версия 1.0.0 · Windows 10/11 x64 · установщик</p>
         <p>WPF-клиент с ядром Xray, системным прокси и установщиком. Пользовательские данные хранятся в профиле пользователя.</p>
-        <a href="https://github.com/Xima67/happ-m3/releases/download/v1.1.0/HappM3-Setup.exe">HappM3-Setup.exe</a>
+        <a data-download="setup" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3-Setup.exe">HappM3-Setup.exe</a>
       </article>
       <article class="card">
         <h2>Обновления</h2>
         <p class="meta">Манифест OTA для Android</p>
-        <p>Приложение проверяет манифест на GitHub Pages, сверяет версию и SHA-256 APK и запускает установку.</p>
+        <p>Каждая новая сборка публикуется на GitHub. Приложение само проверяет манифест, скачивает APK, сверяет SHA-256 и запускает установщик.</p>
         <a href="update.json">update.json</a>
       </article>
     </div>
@@ -142,7 +143,8 @@
       <li><strong>Пинг</strong>проверка задержки и сортировка быстрых серверов</li>
       <li><strong>Material 3</strong>тёмная и светлая темы, акцентные цвета</li>
       <li><strong>Свой фон</strong>фотография из галереи на Android</li>
-      <li><strong>OTA</strong>обновление APK с проверкой контрольной суммы</li>
+      <li><strong>OTA</strong>автопроверка, загрузка и установка новых сборок с GitHub</li>
+      <li><strong>Тёмная иконка</strong>и ускоренная работа на телефонах</li>
     </ul>
 
     <footer>
@@ -150,5 +152,31 @@
       Используются сторонние компоненты Xray-core, libv2ray и Wintun.
     </footer>
   </div>
+  <script>
+    (async () => {
+      try {
+        const response = await fetch('update.json?ts=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        const latest = 'https://github.com/Xima67/happ-m3/releases/latest/download/';
+        if (data.apkUrl) {
+          document.querySelectorAll('[data-download="apk"]').forEach((link) => { link.href = data.apkUrl; });
+        }
+        if (data.setupUrl) {
+          document.querySelectorAll('[data-download="setup"]').forEach((link) => { link.href = data.setupUrl; });
+        } else {
+          document.querySelectorAll('[data-download="setup"]').forEach((link) => { link.href = latest + 'HappM3-Setup.exe'; });
+        }
+        if (data.releaseUrl) {
+          document.querySelectorAll('[data-release]').forEach((link) => { link.href = data.releaseUrl; });
+        }
+        if (data.versionName) {
+          const meta = document.getElementById('android-meta');
+          if (meta) meta.textContent = 'Версия ' + data.versionName + ' · Android 8.0+ · APK, debug-подпись';
+        }
+      } catch (_) {
+      }
+    })();
+  </script>
 </body>
 </html>

@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import libv2ray.Libv2ray
 import java.io.File
@@ -81,6 +83,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val traffic: StateFlow<TrafficStats> = VpnState.traffic
 
     private var updateJob: Job? = null
+    private var lastAutoCheckAt = 0L
+    private val pingJobs = mutableMapOf<String, Job>()
+    private val pingSemaphore = Semaphore(PING_CONCURRENCY)
 
     private val backgroundFile: File
         get() = File(app.filesDir, BACKGROUND_FILE)
@@ -107,10 +112,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (_: Throwable) {
                 _coreVersion.value = ""
             }
-        }
-        val settings = _settings.value
-        if (settings.autoCheckUpdates && !settings.updateUrl.isNullOrBlank()) {
-            checkForUpdates(manual = false)
         }
     }
 
@@ -202,6 +203,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteProfile(id: String) {
+        pingJobs.remove(id)?.cancel()
         val current = _profiles.value.filterNot { it.id == id }
         _profiles.value = current
         _pings.value = _pings.value - id
@@ -218,27 +220,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun ping(profileId: String) {
         val profile = _profiles.value.firstOrNull { it.id == profileId } ?: return
+        pingJobs.remove(profileId)?.cancel()
         _pings.value = _pings.value + (profileId to PING_PENDING)
-        viewModelScope.launch {
-            val result = measure(profile)
-            if (_profiles.value.any { it.id == profileId }) {
-                _pings.value = _pings.value + (profileId to result)
-            }
-        }
+        pingJobs[profileId] = launchPingJob(profile)
     }
 
     fun pingAll() {
         val list = _profiles.value
         if (list.isEmpty()) return
-        viewModelScope.launch {
-            list.forEach { profile ->
-                if (_pings.value[profile.id] == PING_PENDING) return@forEach
-                _pings.value = _pings.value + (profile.id to PING_PENDING)
-                val result = measure(profile)
-                if (_profiles.value.any { it.id == profile.id }) {
-                    _pings.value = _pings.value + (profile.id to result)
-                }
-            }
+        list.forEach { pingJobs.remove(it.id)?.cancel() }
+        _pings.value = _pings.value + list.associate { it.id to PING_PENDING }
+        list.forEach { profile -> pingJobs[profile.id] = launchPingJob(profile) }
+    }
+
+    private fun launchPingJob(profile: Profile): Job = viewModelScope.launch {
+        val result = try {
+            pingSemaphore.withPermit { measure(profile) }
+        } catch (t: CancellationException) {
+            throw t
+        } catch (_: Throwable) {
+            -1L
+        }
+        if (_profiles.value.any { it.id == profile.id }) {
+            _pings.value = _pings.value + (profile.id to result)
         }
     }
 
@@ -268,7 +272,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setUpdateUrl(url: String) = updateSettings { it.copy(updateUrl = url.trim().ifBlank { null }) }
 
-    fun setAutoCheckUpdates(enabled: Boolean) = updateSettings { it.copy(autoCheckUpdates = enabled) }
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        updateSettings { it.copy(autoCheckUpdates = enabled) }
+        if (enabled) autoCheckForUpdates()
+    }
+
+    fun autoCheckForUpdates() {
+        val now = System.currentTimeMillis()
+        if (now - lastAutoCheckAt < AUTO_CHECK_THROTTLE_MS) return
+        val settings = _settings.value
+        val state = _updateState.value
+        if (!settings.autoCheckUpdates || settings.updateUrl.isNullOrBlank()) return
+        if (state.available != null || state.checking || state.downloading) return
+        lastAutoCheckAt = now
+        checkForUpdates(manual = false)
+    }
 
     fun setBackgroundFromUri(uri: Uri) {
         viewModelScope.launch {
@@ -355,7 +373,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         _updateState.value = UpdateUiState()
                         if (manual) emit("У вас последняя версия (${BuildConfig.VERSION_NAME})")
                     } else {
-                        _updateState.value = UpdateUiState(available = manifest)
+                        _updateState.value = UpdateUiState(available = manifest, autoUpdate = !manual)
                     }
                     return@launch
                 }
@@ -380,7 +398,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         sha256 = withContext(Dispatchers.IO) { sha256(dest) },
                         notes = "Загружено по прямой ссылке"
                     )
-                    _updateState.value = UpdateUiState(available = manifest, localApkPath = dest.absolutePath)
+                    _updateState.value = UpdateUiState(
+                        available = manifest,
+                        localApkPath = dest.absolutePath,
+                        autoUpdate = !manual
+                    )
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException) {
@@ -572,6 +594,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val PING_URL = "https://www.gstatic.com/generate_204"
+        private const val PING_CONCURRENCY = 4
+        private const val AUTO_CHECK_THROTTLE_MS = 60_000L
         private const val BACKGROUND_FILE = "app_background.jpg"
         private const val MAX_BACKGROUND_DIM = 1600
         const val PING_PENDING = -2L

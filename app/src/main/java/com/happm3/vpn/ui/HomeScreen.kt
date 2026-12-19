@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +60,7 @@ import kotlinx.coroutines.delay
 fun HomeScreen(
     selected: Profile?,
     vpnState: VpnUiState,
-    traffic: TrafficStats,
+    traffic: State<TrafficStats>,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onOpenServers: () -> Unit,
@@ -69,15 +70,6 @@ fun HomeScreen(
     val connected = status == VpnStatus.CONNECTED
     val transitional = status == VpnStatus.CONNECTING || status == VpnStatus.DISCONNECTING
     val scheme = MaterialTheme.colorScheme
-
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(connected) {
-        while (connected) {
-            now = System.currentTimeMillis()
-            delay(1000)
-        }
-    }
-    val duration = if (connected && vpnState.connectedAt > 0) (now - vpnState.connectedAt).coerceAtLeast(0) else 0L
 
     Column(
         modifier = modifier
@@ -182,17 +174,22 @@ fun HomeScreen(
         }
 
         Spacer(Modifier.height(18.dp))
-        Text(
-            text = when {
-                connected -> Format.formatDuration(duration)
-                transitional -> "Пожалуйста, подождите"
-                selected == null -> "Добавьте сервер, чтобы начать"
-                else -> "Нажмите, чтобы подключиться"
-            },
-            style = if (connected) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyMedium,
-            fontWeight = if (connected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (connected) scheme.onSurface else scheme.onSurfaceVariant
-        )
+        if (connected) {
+            ConnectionDuration(
+                connectedAt = vpnState.connectedAt,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+        } else {
+            Text(
+                text = when {
+                    transitional -> "Пожалуйста, подождите"
+                    selected == null -> "Добавьте сервер, чтобы начать"
+                    else -> "Нажмите, чтобы подключиться"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant
+            )
+        }
 
         Spacer(Modifier.height(28.dp))
 
@@ -249,23 +246,10 @@ fun HomeScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            StatTile(
-                icon = Icons.Rounded.ArrowDownward,
-                label = "Получено",
-                value = Format.formatBytes(traffic.downlink),
-                modifier = Modifier.weight(1f)
-            )
-            StatTile(
-                icon = Icons.Rounded.ArrowUpward,
-                label = "Отправлено",
-                value = Format.formatBytes(traffic.uplink),
-                modifier = Modifier.weight(1f)
-            )
-        }
+        TrafficTiles(
+            traffic = traffic,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         val error = vpnState.error
         if (!error.isNullOrBlank()) {
@@ -303,5 +287,52 @@ fun HomeScreen(
             color = scheme.onSurfaceVariant
         )
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ConnectionDuration(
+    connectedAt: Long,
+    modifier: Modifier = Modifier
+) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(connectedAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    val duration = if (connectedAt > 0) (now - connectedAt).coerceAtLeast(0L) else 0L
+    Text(
+        text = Format.formatDuration(duration),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun TrafficTiles(
+    traffic: State<TrafficStats>,
+    modifier: Modifier = Modifier
+) {
+    val stats by traffic
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        StatTile(
+            icon = Icons.Rounded.ArrowDownward,
+            label = "Получено",
+            value = Format.formatBytes(stats.downlink),
+            modifier = Modifier.weight(1f)
+        )
+        StatTile(
+            icon = Icons.Rounded.ArrowUpward,
+            label = "Отправлено",
+            value = Format.formatBytes(stats.uplink),
+            modifier = Modifier.weight(1f)
+        )
     }
 }
