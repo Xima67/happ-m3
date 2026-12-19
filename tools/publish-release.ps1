@@ -232,6 +232,18 @@ $GradleExe = Resolve-Executable -EnvironmentValue $env:GRADLE_BIN -Candidates @(
     'C:\tools\gradle-8.11.1\bin\gradle.bat',
     (Join-Path $RepoRoot 'gradlew.bat')
 ) -CommandName 'gradle.bat'
+$DotnetExe = Resolve-Executable -EnvironmentValue $env:DOTNET_EXE -Candidates @(
+    'C:\Program Files\dotnet\dotnet.exe'
+) -CommandName 'dotnet.exe'
+
+$WindowsRoot = Join-Path $RepoRoot 'windows'
+$WindowsAppProject = Join-Path $WindowsRoot 'HappM3\HappM3.csproj'
+$WindowsSetupProject = Join-Path $WindowsRoot 'HappM3.Setup\HappM3.Setup.csproj'
+$WindowsReleaseDir = Join-Path $WindowsRoot 'release'
+$WindowsSetupScript = Join-Path $WindowsRoot 'make-setup.ps1'
+$WindowsSetupPath = Join-Path $WindowsRoot 'setup\HappM3-Setup.exe'
+$WindowsAppPath = Join-Path $WindowsReleaseDir 'HappM3.exe'
+$WindowsManifestPath = Join-Path $RepoRoot 'docs\windows-update.json'
 
 $gradlePath = Join-Path $RepoRoot 'app\build.gradle.kts'
 $gradleText = [System.IO.File]::ReadAllText($gradlePath)
@@ -274,6 +286,18 @@ if ($targetVersion -eq $currentName) {
     Write-Output "Bumped version to $targetVersion (versionCode $targetCode)"
 }
 
+if (-not $SkipBuild) {
+    foreach ($projectPath in @($WindowsAppProject, $WindowsSetupProject)) {
+        $projectText = [System.IO.File]::ReadAllText($projectPath)
+        if ($projectText -notmatch '<Version>[^<]+</Version>') {
+            throw "Could not find <Version> in $projectPath"
+        }
+        $updatedProject = [regex]::Replace($projectText, '<Version>[^<]+</Version>', "<Version>$targetVersion</Version>")
+        [System.IO.File]::WriteAllText($projectPath, $updatedProject, $Utf8NoBom)
+    }
+    Write-Output "Set Windows app and installer version to $targetVersion"
+}
+
 if (-not [string]::IsNullOrWhiteSpace($NotesFile)) {
     if (-not (Test-Path -LiteralPath $NotesFile)) {
         throw "Notes file not found: $NotesFile"
@@ -301,6 +325,43 @@ if (-not $SkipBuild) {
     }
     if ($gradleExit -ne 0) {
         throw "Gradle build failed with exit code $gradleExit"
+    }
+
+    $requiredAssets = @('xray.exe', 'wintun.dll', 'geoip.dat', 'geosite.dat')
+    foreach ($asset in $requiredAssets) {
+        $assetPath = Join-Path $WindowsRoot "HappM3\Assets\$asset"
+        if (-not (Test-Path -LiteralPath $assetPath)) {
+            throw "Windows asset not found: $assetPath"
+        }
+    }
+
+    if (Test-Path -LiteralPath $WindowsReleaseDir) {
+        Remove-Item -LiteralPath $WindowsReleaseDir -Recurse -Force
+    }
+    Write-Output "Publishing Windows app..."
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $DotnetExe publish $WindowsAppProject -c Release -r win-x64 -o $WindowsReleaseDir -v q --nologo
+        $dotnetExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+    if ($dotnetExit -ne 0) {
+        throw "Windows publish failed with exit code $dotnetExit"
+    }
+
+    Write-Output "Building Windows installer..."
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $WindowsSetupScript
+        $setupExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+    if ($setupExit -ne 0) {
+        throw "Windows installer build failed with exit code $setupExit"
     }
 }
 
@@ -338,8 +399,25 @@ Write-Output "APK ready: $finalApk ($apkSize bytes, SHA-256 $apkSha)"
 $releaseTag = "v$targetVersion"
 $releaseUrl = "https://github.com/$Owner/$Repo/releases/tag/$releaseTag"
 $apkUrl = "https://github.com/$Owner/$Repo/releases/download/$releaseTag/HappM3.apk"
-$setupPath = Join-Path $RepoRoot 'windows\setup\HappM3-Setup.exe'
-$hasSetup = Test-Path -LiteralPath $setupPath
+$setupPath = $WindowsSetupPath
+if (-not (Test-Path -LiteralPath $setupPath)) {
+    throw "Windows installer not found at $setupPath"
+}
+if (-not (Test-Path -LiteralPath $WindowsAppPath)) {
+    throw "Windows app not found at $WindowsAppPath"
+}
+$setupInfo = Get-Item -LiteralPath $setupPath
+$setupSize = $setupInfo.Length
+$setupSha = (Get-FileHash -LiteralPath $setupPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$setupVersionMatch = [regex]::Match([string]$setupInfo.VersionInfo.FileVersion, '^\d+\.\d+\.\d+')
+if (-not $setupVersionMatch.Success -or $setupVersionMatch.Value -ne $targetVersion) {
+    throw "Windows installer version '$($setupInfo.VersionInfo.FileVersion)' does not match $targetVersion"
+}
+$appVersionMatch = [regex]::Match([string](Get-Item -LiteralPath $WindowsAppPath).VersionInfo.FileVersion, '^\d+\.\d+\.\d+')
+if (-not $appVersionMatch.Success -or $appVersionMatch.Value -ne $targetVersion) {
+    throw "Windows app version '$($appVersionMatch.Value)' does not match $targetVersion"
+}
+$hasSetup = $true
 $setupUrl = "https://github.com/$Owner/$Repo/releases/download/$releaseTag/HappM3-Setup.exe"
 
 Invoke-Git -Arguments @('-C', $RepoRoot, 'config', 'user.name', 'Xima67') -FailureMessage 'Failed to configure git user.name' | Out-Null
@@ -360,9 +438,10 @@ if ($null -eq $release) {
         $Notes,
         '',
         "Android APK: versionCode $targetCode, SHA-256 $apkSha",
-        'Windows: HappM3-Setup.exe',
+        "Windows installer: version $targetVersion, SHA-256 $setupSha",
         '',
-        'The Android app checks for updates automatically; Android asks the user to confirm installation.'
+        'Android checks for updates automatically and asks the user to confirm installation.',
+        'Windows checks windows-update.json, downloads the installer, verifies SHA-256 and restarts through the installer.'
     ) -join "`n"
     $release = Invoke-GitHub -Method 'POST' -Uri "$GitHubApi/releases" -Body @{
         tag_name = $releaseTag
@@ -385,7 +464,7 @@ if ($assetResponse) {
 }
 $assetsToUpload = @(@{ Name = 'HappM3.apk'; Path = $finalApk; Sha256 = $apkSha })
 if ($hasSetup) {
-    $assetsToUpload += @{ Name = 'HappM3-Setup.exe'; Path = $setupPath; Sha256 = $null }
+    $assetsToUpload += @{ Name = 'HappM3-Setup.exe'; Path = $setupPath; Sha256 = $setupSha }
 }
 foreach ($item in $assetsToUpload) {
     foreach ($old in $existingAssets) {
@@ -425,10 +504,21 @@ $manifestJson = $manifest | ConvertTo-Json -Depth 4
 $manifestPath = Join-Path $RepoRoot 'docs\update.json'
 [System.IO.File]::WriteAllText($manifestPath, $manifestJson + "`n", $Utf8NoBom)
 
-Invoke-Git -Arguments @('-C', $RepoRoot, 'add', 'docs/update.json') -FailureMessage 'Failed to stage update.json' | Out-Null
+$windowsManifest = [ordered]@{
+    version = $targetVersion
+    setupUrl = $setupUrl
+    sha256 = $setupSha
+    size = $setupSize
+    releaseUrl = $releaseUrl
+    notes = $Notes
+}
+$windowsManifestJson = $windowsManifest | ConvertTo-Json -Depth 4
+[System.IO.File]::WriteAllText($WindowsManifestPath, $windowsManifestJson + "`n", $Utf8NoBom)
+
+Invoke-Git -Arguments @('-C', $RepoRoot, 'add', 'docs/update.json', 'docs/windows-update.json') -FailureMessage 'Failed to stage OTA manifests' | Out-Null
 $manifestStaged = Invoke-Git -Arguments @('-C', $RepoRoot, 'diff', '--cached', '--name-only') -FailureMessage 'Failed to inspect manifest changes'
 if (-not [string]::IsNullOrWhiteSpace($manifestStaged)) {
-    Invoke-Git -Arguments @('-C', $RepoRoot, 'commit', '-m', "Update OTA manifest for Happ M3 $targetVersion") -FailureMessage 'Failed to commit update.json' | Out-Null
+    Invoke-Git -Arguments @('-C', $RepoRoot, 'commit', '-m', "Update OTA manifests for Happ M3 $targetVersion") -FailureMessage 'Failed to commit OTA manifests' | Out-Null
 }
 Push-Main
 
@@ -452,9 +542,27 @@ if (-not $verified) {
     throw ("GitHub Pages did not publish versionCode $targetCode within 180 seconds: " + $pagesBase + 'update.json')
 }
 
+$windowsVerified = $false
+$windowsDeadline = (Get-Date).AddSeconds(180)
+$liveWindows = $null
+while ((Get-Date) -lt $windowsDeadline) {
+    try {
+        $uri = $pagesBase + 'windows-update.json?ts=' + [DateTime]::UtcNow.Ticks
+        $liveWindows = Invoke-RestMethod -Uri $uri -Headers @{ 'User-Agent' = 'HappM3-Publisher'; 'Cache-Control' = 'no-cache' } -TimeoutSec 20
+        if ($liveWindows.version -eq $targetVersion -and $liveWindows.sha256 -eq $setupSha -and $liveWindows.setupUrl -eq $setupUrl) {
+            $windowsVerified = $true
+            break
+        }
+    } catch {
+    }
+    Start-Sleep -Seconds 5
+}
+if (-not $windowsVerified) {
+    throw ("GitHub Pages did not publish Windows manifest for $targetVersion within 180 seconds: " + $pagesBase + 'windows-update.json')
+}
+
 Write-Output "Release $releaseTag published: $releaseUrl"
 Write-Output "APK: $apkUrl"
-if ($hasSetup) {
-    Write-Output "Windows: $setupUrl"
-}
-Write-Output "OTA manifest: $($pagesBase)update.json"
+Write-Output "Windows: $setupUrl"
+Write-Output "Android OTA manifest: $($pagesBase)update.json"
+Write-Output "Windows OTA manifest: $($pagesBase)windows-update.json"

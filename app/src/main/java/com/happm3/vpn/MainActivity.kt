@@ -19,6 +19,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -297,31 +304,43 @@ private fun AppRoot(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (tab) {
-                0 -> HomeTab(
-                    viewModel = viewModel,
-                    selected = selected,
-                    onConnect = { selected?.let { onConnect(it.id) } },
-                    onDisconnect = onDisconnect,
-                    onOpenServers = { tab = 1 },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                )
-                1 -> ServersTab(
-                    viewModel = viewModel,
-                    profiles = profiles,
-                    selectedId = selected?.id,
-                    hasSubscription = !settings.subscriptionUrl.isNullOrBlank(),
-                    sortByPing = settings.sortByPing,
-                    modifier = Modifier.fillMaxSize()
-                )
-                else -> SettingsTab(
-                    viewModel = viewModel,
-                    settings = settings,
-                    onPickBackground = onPickBackground,
-                    modifier = Modifier.fillMaxSize()
-                )
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { width -> direction * (width / 12) })
+                        .togetherWith(
+                            fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { width -> -direction * (width / 14) }
+                        )
+                },
+                label = "main-tabs"
+            ) { currentTab ->
+                when (currentTab) {
+                    0 -> HomeTab(
+                        viewModel = viewModel,
+                        selected = selected,
+                        onConnect = { selected?.let { onConnect(it.id) } },
+                        onDisconnect = onDisconnect,
+                        onOpenServers = { tab = 1 },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                    )
+                    1 -> ServersTab(
+                        viewModel = viewModel,
+                        profiles = profiles,
+                        selectedId = selected?.id,
+                        hasSubscription = !settings.subscriptionUrl.isNullOrBlank(),
+                        sortByPing = settings.sortByPing,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    else -> SettingsTab(
+                        viewModel = viewModel,
+                        settings = settings,
+                        onPickBackground = onPickBackground,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     }

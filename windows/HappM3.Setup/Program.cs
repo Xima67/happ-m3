@@ -9,7 +9,7 @@ namespace HappM3.Setup;
 internal static class Program
 {
     private const string AppName = "Happ M3";
-    private const string AppVersion = "1.0.0";
+    private static readonly string AppVersion = GetAppVersion();
     private const string ExeName = "HappM3.exe";
     private const string ResourceName = "HappM3.exe.gz";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HappM3";
@@ -111,6 +111,13 @@ internal static class Program
         {
             return Fail("Ошибка установки: " + ex.Message, options.Silent);
         }
+    }
+
+    private static string GetAppVersion()
+    {
+        var version = Assembly.GetExecutingAssembly().GetName().Version;
+        if (version == null) return "1.0.0";
+        return $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
     }
 
     private static void PrintHeader()

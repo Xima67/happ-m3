@@ -6,7 +6,10 @@ using System.Net;
 using System.Net.Http;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -156,6 +159,10 @@ public sealed class AppState : INotifyPropertyChanged
     public const int ProxySocksPort = 10808;
     public const int ProxyHttpPort = 10809;
     public const string PingUrl = "https://www.gstatic.com/generate_204";
+    public const string WindowsUpdateManifestUrl = "https://xima67.github.io/happ-m3/windows-update.json";
+
+    private static readonly Version AppVersion = NormalizeVersion(typeof(AppState).Assembly.GetName().Version);
+    private static readonly JsonSerializerOptions UpdateJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     private static readonly string[] PresetSeedColors =
     {
@@ -199,6 +206,16 @@ public sealed class AppState : INotifyPropertyChanged
     private bool _pingAllRunning;
     private string _errorText = "";
     private bool _initialized;
+    private WindowsUpdateManifest? _availableUpdate;
+    private string? _downloadedSetupPath;
+    private bool _updateChecking;
+    private bool _updateDownloading;
+    private bool _updateReady;
+    private bool _autoUpdateCheckStarted;
+    private string _updateStatusText = "Проверка обновлений ещё не выполнялась";
+    private string _updateError = "";
+    private double _updateProgress;
+    private CancellationTokenSource? _updateCts;
 
     public VpnStatus Status => _status;
     public bool IsConnected => _status == VpnStatus.Connected;
@@ -309,6 +326,23 @@ public sealed class AppState : INotifyPropertyChanged
 
     public string CoreVersionText =>
         !_coreReadyDone ? "Ядро Xray: определяется…" : (_coreVersion.Length > 0 ? $"Ядро: {_coreVersion}" : "Ядро Xray: не найдено");
+
+    public string AppVersionText => FormatVersion(AppVersion);
+    public string UpdateStatusText => _updateStatusText;
+    public string UpdateErrorText => _updateError;
+    public bool HasUpdateError => _updateError.Length > 0;
+    public bool IsUpdateChecking => _updateChecking;
+    public bool IsUpdateDownloading => _updateDownloading;
+    public bool CanCheckForUpdates => !_updateChecking && !_updateDownloading;
+    public bool IsUpdateProgressVisible => _updateDownloading;
+    public bool IsUpdateProgressIndeterminate => _updateDownloading && _updateProgress <= 0;
+    public double UpdateProgress => _updateProgress;
+    public bool UpdateReadyToInstall => _updateReady && _downloadedSetupPath != null;
+    public bool HasAvailableUpdate => _availableUpdate != null && !_updateReady;
+    public bool CanDownloadUpdate => _availableUpdate != null && !_updateDownloading && !_updateReady;
+    public string UpdateVersionText => _availableUpdate == null ? "" : $"Доступно обновление {_availableUpdate.Version}";
+    public string UpdateNotesText => _availableUpdate?.Notes ?? "";
+    public bool AutoCheckUpdates => Settings.AutoCheckUpdates;
 
     public string ThemeMode => Settings.ThemeMode;
     public bool ThemeIsSystem => Settings.ThemeMode == "system";
@@ -507,6 +541,7 @@ public sealed class AppState : INotifyPropertyChanged
 
     public async Task ShutdownAsync()
     {
+        CancelUpdateDownload();
         StopPolling();
         var core = _core;
         if (core != null)
@@ -516,6 +551,355 @@ public sealed class AppState : INotifyPropertyChanged
         RestoreProxy();
         _status = VpnStatus.Disconnected;
     }
+
+    public void StartAutoUpdateCheck()
+    {
+        if (_autoUpdateCheckStarted) return;
+        _autoUpdateCheckStarted = true;
+        if (Settings.AutoCheckUpdates) _ = CheckForUpdatesAsync(manual: false);
+    }
+
+    public void SetAutoCheckUpdates(bool value)
+    {
+        if (Settings.AutoCheckUpdates == value) return;
+        Settings.AutoCheckUpdates = value;
+        Prefs.SaveSettings(Settings);
+        Raise(nameof(AutoCheckUpdates));
+        if (value) _ = CheckForUpdatesAsync(manual: false);
+    }
+
+    public async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (_updateChecking || _updateDownloading) return;
+        _updateChecking = true;
+        _updateError = "";
+        _updateStatusText = "Проверка обновлений…";
+        RaiseUpdateState();
+        var shouldDownload = false;
+        try
+        {
+            using var http = CreateHttpClient(TimeSpan.FromSeconds(25));
+            var json = await http.GetStringAsync(WindowsUpdateManifestUrl);
+            var manifest = JsonSerializer.Deserialize<WindowsUpdateManifest>(json, UpdateJsonOptions)
+                ?? throw new InvalidDataException("Пустой манифест обновлений.");
+            var versionText = (manifest.Version ?? "").Trim().TrimStart('v', 'V');
+            if (!Version.TryParse(versionText, out var remoteVersion))
+                throw new InvalidDataException("Некорректная версия в манифесте обновлений.");
+            remoteVersion = NormalizeVersion(remoteVersion);
+            if (!IsAbsoluteHttpUrl(manifest.SetupUrl))
+                throw new InvalidDataException("Некорректная ссылка на установщик.");
+            if (!IsValidSha256(manifest.Sha256))
+                throw new InvalidDataException("Некорректная контрольная сумма установщика.");
+
+            if (remoteVersion <= AppVersion)
+            {
+                _availableUpdate = null;
+                _downloadedSetupPath = null;
+                _updateReady = false;
+                _updateProgress = 0;
+                _updateStatusText = $"Установлена последняя версия ({AppVersionText})";
+                if (manual) Toast?.Invoke("У вас последняя версия Happ M3");
+                return;
+            }
+
+            manifest.Version = versionText;
+            _availableUpdate = manifest;
+            _downloadedSetupPath = null;
+            _updateReady = false;
+            _updateProgress = 0;
+            _updateStatusText = $"Доступно обновление {versionText}";
+            shouldDownload = Settings.AutoCheckUpdates;
+            if (manual) Toast?.Invoke($"Доступно обновление Happ M3 {versionText}");
+        }
+        catch (Exception ex)
+        {
+            _updateError = "Не удалось проверить обновления: " + ex.Message;
+            _updateStatusText = "Не удалось проверить обновления";
+            if (manual) Toast?.Invoke("Не удалось проверить обновления");
+        }
+        finally
+        {
+            _updateChecking = false;
+            RaiseUpdateState();
+        }
+
+        if (shouldDownload && _availableUpdate != null)
+            await DownloadUpdateAsync(manual: false);
+    }
+
+    public async Task DownloadUpdateAsync(bool manual = true)
+    {
+        if (_updateDownloading) return;
+        var update = _availableUpdate;
+        if (update == null)
+        {
+            if (manual) Toast?.Invoke("Обновление не найдено");
+            return;
+        }
+        if (_updateReady && _downloadedSetupPath != null) return;
+
+        _updateDownloading = true;
+        _updateReady = false;
+        _updateError = "";
+        _updateProgress = 0;
+        _updateStatusText = $"Загрузка обновления {update.Version}…";
+        RaiseUpdateState();
+
+        using var cts = new CancellationTokenSource();
+        _updateCts = cts;
+        var dir = UpdateDownloadDir;
+        var path = Path.Combine(dir, $"HappM3-Setup-{SafeFileName(update.Version)}.exe");
+        var temp = path + ".part";
+        try
+        {
+            Directory.CreateDirectory(dir);
+            if (File.Exists(path) && await Task.Run(() => VerifySha256(path, update.Sha256), cts.Token))
+            {
+                _downloadedSetupPath = path;
+                _updateReady = true;
+                _updateProgress = 1;
+                _updateStatusText = $"Обновление {update.Version} готово к установке";
+                if (manual) Toast?.Invoke($"Обновление Happ M3 {update.Version} готово");
+                return;
+            }
+            if (File.Exists(path)) File.Delete(path);
+            await Task.Run(() => DownloadAndVerifyAsync(update, path, temp, cts.Token), cts.Token);
+            CleanupUpdateFiles(dir, path);
+            _downloadedSetupPath = path;
+            _updateReady = true;
+            _updateProgress = 1;
+            _updateStatusText = $"Обновление {update.Version} готово к установке";
+            Toast?.Invoke($"Обновление Happ M3 {update.Version} готово к установке");
+        }
+        catch (OperationCanceledException)
+        {
+            _updateStatusText = "Загрузка обновления отменена";
+        }
+        catch (Exception ex)
+        {
+            _updateError = "Не удалось скачать обновление: " + ex.Message;
+            _updateStatusText = "Не удалось скачать обновление";
+            if (manual) Toast?.Invoke("Не удалось скачать обновление");
+        }
+        finally
+        {
+            TryDeleteFile(temp);
+            _updateDownloading = false;
+            _updateCts = null;
+            RaiseUpdateState();
+        }
+    }
+
+    public void CancelUpdateDownload()
+    {
+        try { _updateCts?.Cancel(); } catch { }
+    }
+
+    public async Task InstallUpdateAndRestartAsync()
+    {
+        var update = _availableUpdate;
+        var setup = _downloadedSetupPath;
+        if (update == null || setup == null || !File.Exists(setup))
+        {
+            _updateError = "Файл обновления не найден. Скачайте обновление ещё раз.";
+            _updateStatusText = "Не удалось установить обновление";
+            _updateReady = false;
+            RaiseUpdateState();
+            Toast?.Invoke("Файл обновления не найден");
+            return;
+        }
+
+        _updateError = "";
+        _updateStatusText = "Подготовка к установке…";
+        RaiseUpdateState();
+
+        bool valid;
+        try { valid = await Task.Run(() => VerifySha256(setup, update.Sha256)); }
+        catch { valid = false; }
+        if (!valid)
+        {
+            _downloadedSetupPath = null;
+            _updateReady = false;
+            _updateError = "Файл обновления повреждён. Скачайте его ещё раз.";
+            _updateStatusText = "Не удалось установить обновление";
+            RaiseUpdateState();
+            return;
+        }
+
+        var exePath = Environment.ProcessPath;
+        var installDir = string.IsNullOrWhiteSpace(exePath) ? null : Path.GetDirectoryName(exePath);
+        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath) || installDir == null)
+        {
+            _updateError = "Не удалось определить папку установки приложения.";
+            _updateStatusText = "Не удалось установить обновление";
+            RaiseUpdateState();
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(Prefs.DataDir);
+            var script = BuildUpdaterScript(setup, installDir, exePath);
+            var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+            var psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand " + encoded,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            if (Process.Start(psi) == null)
+                throw new InvalidOperationException("Не удалось запустить программу обновления.");
+            Application.Current?.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            _updateError = "Не удалось запустить установку: " + ex.Message;
+            _updateStatusText = "Не удалось установить обновление";
+            RaiseUpdateState();
+        }
+    }
+
+    private async Task DownloadAndVerifyAsync(WindowsUpdateManifest update, string path, string tempPath, CancellationToken ct)
+    {
+        using var http = CreateHttpClient(TimeSpan.FromMinutes(20));
+        using var response = await http.GetAsync(update.SetupUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+        var total = response.Content.Headers.ContentLength ?? (update.Size > 0 ? update.Size : 0);
+        long received = 0;
+        var lastPercent = -1;
+        await using (var input = await response.Content.ReadAsStreamAsync(ct))
+        await using (var output = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+        {
+            var buffer = new byte[81920];
+            int read;
+            while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+            {
+                await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                received += read;
+                if (total <= 0) continue;
+                var percent = (int)Math.Clamp(received * 100.0 / total, 0, 100);
+                if (percent == lastPercent) continue;
+                lastPercent = percent;
+                RunOnUi(() =>
+                {
+                    _updateProgress = percent / 100.0;
+                    Raise(nameof(UpdateProgress));
+                    Raise(nameof(IsUpdateProgressIndeterminate));
+                });
+            }
+        }
+
+        var actual = await ComputeSha256Async(tempPath, ct);
+        if (!string.Equals(actual, update.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Контрольная сумма обновления не совпадает.");
+        File.Move(tempPath, path, overwrite: true);
+    }
+
+    private static HttpClient CreateHttpClient(TimeSpan timeout)
+    {
+        var handler = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
+        var http = new HttpClient(handler) { Timeout = timeout };
+        http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "HappM3-Windows/" + FormatVersion(AppVersion));
+        return http;
+    }
+
+    private static bool VerifySha256(string path, string expected)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var sha = SHA256.Create();
+            var actual = Convert.ToHexString(sha.ComputeHash(stream));
+            return string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static async Task<string> ComputeSha256Async(string path, CancellationToken ct)
+    {
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        using var sha = SHA256.Create();
+        var hash = await sha.ComputeHashAsync(stream, ct);
+        return Convert.ToHexString(hash);
+    }
+
+    private static string BuildUpdaterScript(string setupPath, string installDir, string exePath)
+    {
+        var logPath = Path.Combine(Prefs.DataDir, "update.log");
+        var sb = new StringBuilder();
+        sb.AppendLine("$ErrorActionPreference = 'SilentlyContinue'");
+        sb.AppendLine("$log = " + PsQuote(logPath));
+        sb.AppendLine("function Write-Log([string]$message) { try { Add-Content -LiteralPath $log -Value ((Get-Date -Format o) + ' ' + $message) -Encoding UTF8 } catch {} }");
+        sb.AppendLine("Write-Log 'Waiting for Happ M3 to exit'");
+        sb.AppendLine("Wait-Process -Id " + Environment.ProcessId + " -ErrorAction SilentlyContinue");
+        sb.AppendLine("Start-Sleep -Milliseconds 400");
+        sb.AppendLine("Write-Log 'Running setup'");
+        sb.AppendLine("$p = Start-Process -FilePath " + PsQuote(setupPath) + " -ArgumentList @('/S','/NOLAUNCH',('/DIR=\"' + " + PsQuote(installDir) + " + '\"')) -Wait -PassThru");
+        sb.AppendLine("Write-Log ('Setup exit code: ' + $p.ExitCode)");
+        sb.AppendLine("Start-Sleep -Milliseconds 300");
+        sb.AppendLine("Write-Log 'Starting Happ M3'");
+        sb.AppendLine("Start-Process -FilePath " + PsQuote(exePath) + " -WorkingDirectory " + PsQuote(installDir));
+        return sb.ToString();
+    }
+
+    private static string PsQuote(string value) => "'" + value.Replace("'", "''") + "'";
+
+    private static string UpdateDownloadDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HappM3", "updates");
+
+    private static void CleanupUpdateFiles(string dir, string keepPath)
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(dir, "HappM3-Setup-*.exe"))
+            {
+                if (!string.Equals(file, keepPath, StringComparison.OrdinalIgnoreCase)) TryDeleteFile(file);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch
+        {
+        }
+    }
+
+    private static string SafeFileName(string value)
+    {
+        var sb = new StringBuilder(value.Length);
+        foreach (var c in value)
+            sb.Append(char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_');
+        var result = sb.ToString();
+        return result.Length == 0 ? "update" : result;
+    }
+
+    private static bool IsAbsoluteHttpUrl(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+
+    private static bool IsValidSha256(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
+
+    private static Version NormalizeVersion(Version? version)
+    {
+        if (version == null) return new Version(1, 0, 0);
+        return new Version(version.Major, version.Minor, Math.Max(0, version.Build));
+    }
+
+    private static string FormatVersion(Version version) =>
+        $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
 
     public async Task<int> ImportTextAsync(string text)
     {
@@ -1036,14 +1420,20 @@ public sealed class AppState : INotifyPropertyChanged
 
     private static void RunOnUi(Action action)
     {
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null)
+        try
         {
-            action();
-            return;
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null)
+            {
+                action();
+                return;
+            }
+            if (dispatcher.CheckAccess()) action();
+            else dispatcher.BeginInvoke(DispatcherPriority.Normal, action);
         }
-        if (dispatcher.CheckAccess()) action();
-        else dispatcher.BeginInvoke(DispatcherPriority.Normal, action);
+        catch
+        {
+        }
     }
 
     private static Color ColorOf(string key)
@@ -1088,6 +1478,24 @@ public sealed class AppState : INotifyPropertyChanged
 
     private void Raise([CallerMemberName] string? name = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+    private void RaiseUpdateState()
+    {
+        Raise(nameof(UpdateStatusText));
+        Raise(nameof(UpdateErrorText));
+        Raise(nameof(HasUpdateError));
+        Raise(nameof(IsUpdateChecking));
+        Raise(nameof(IsUpdateDownloading));
+        Raise(nameof(CanCheckForUpdates));
+        Raise(nameof(IsUpdateProgressVisible));
+        Raise(nameof(IsUpdateProgressIndeterminate));
+        Raise(nameof(UpdateProgress));
+        Raise(nameof(UpdateReadyToInstall));
+        Raise(nameof(HasAvailableUpdate));
+        Raise(nameof(CanDownloadUpdate));
+        Raise(nameof(UpdateVersionText));
+        Raise(nameof(UpdateNotesText));
+    }
 
     private void RaiseAll() =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));

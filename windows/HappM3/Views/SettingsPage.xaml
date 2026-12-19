@@ -139,6 +139,64 @@
                 </StackPanel>
             </Border>
 
+            <!-- Updates -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Обновления" Style="{StaticResource SectionTitle}"/>
+                    <Grid Margin="0,0,0,12">
+                        <StackPanel Margin="0,0,360,0">
+                            <TextBlock Text="{Binding AppVersionText, StringFormat='Версия {0}'}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}"/>
+                            <TextBlock Text="{Binding UpdateStatusText}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}" TextWrapping="Wrap" Margin="0,4,12,0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                            <Button Style="{StaticResource TonalButton}" Click="CheckUpdates_Click" IsEnabled="{Binding CanCheckForUpdates}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Проверить" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource FilledButton}" Click="DownloadUpdate_Click" IsEnabled="{Binding CanDownloadUpdate}" Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}" Margin="8,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Скачать" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource FilledButton}" Click="InstallUpdate_Click" Visibility="{Binding UpdateReadyToInstall, Converter={StaticResource BoolToVis}}" Margin="8,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Установить" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource TextButton}" Click="CancelUpdate_Click" Visibility="{Binding IsUpdateDownloading, Converter={StaticResource BoolToVis}}" Margin="4,0,0,0">
+                                <TextBlock Text="Отмена"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <ProgressBar Height="4" Minimum="0" Maximum="1" Value="{Binding UpdateProgress}" IsIndeterminate="{Binding IsUpdateProgressIndeterminate}"
+                                 Foreground="{DynamicResource Primary}" Background="{DynamicResource SurfaceContainerHighest}" BorderThickness="0"
+                                 Visibility="{Binding IsUpdateProgressVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10"/>
+
+                    <TextBlock Text="{Binding UpdateErrorText}" FontSize="12" Foreground="{DynamicResource Error}" TextWrapping="Wrap"
+                               Visibility="{Binding HasUpdateError, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10"/>
+
+                    <Border Background="{DynamicResource SurfaceContainerHigh}" CornerRadius="14" Padding="14,10" Margin="0,0,0,12"
+                            Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding UpdateVersionText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}"/>
+                            <TextBlock Text="{Binding UpdateNotesText}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource SurfaceContainerHigh}" CornerRadius="14" Padding="14,10">
+                        <StackPanel>
+                            <CheckBox Style="{StaticResource SwitchToggle}" Content="Проверять обновления при запуске" IsChecked="{Binding AutoCheckUpdates, Mode=OneWay}" Click="AutoUpdateToggle_Click"/>
+                            <TextBlock Text="Новая версия скачивается в фоне, затем её можно установить с перезапуском приложения." FontSize="11" Foreground="{DynamicResource OnSurfaceVariant}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
             <!-- About -->
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
@@ -149,7 +207,7 @@
                         </Border>
                         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="Happ M3" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource OnSurface}"/>
-                            <TextBlock Text="Версия 1.0.0" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding AppVersionText, StringFormat='Версия {0}'}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </StackPanel>
                     <TextBlock Text="Открытый VPN-клиент в стиле Material 3 на базе ядра Xray. Серверы и подписки хранятся локально на этом компьютере." FontSize="12" Foreground="{DynamicResource OnSurfaceVariant}" TextWrapping="Wrap" Margin="0,12,0,0"/>

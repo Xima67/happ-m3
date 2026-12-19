@@ -176,4 +176,29 @@ public partial class SettingsPage : UserControl
         SyncSubUrlBox();
         await AppState.Current.RefreshSubscriptionAsync();
     }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        await AppState.Current.CheckForUpdatesAsync(manual: true);
+    }
+
+    private async void DownloadUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        await AppState.Current.DownloadUpdateAsync();
+    }
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        await AppState.Current.InstallUpdateAndRestartAsync();
+    }
+
+    private void CancelUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.Current.CancelUpdateDownload();
+    }
+
+    private void AutoUpdateToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox cb) AppState.Current.SetAutoCheckUpdates(cb.IsChecked == true);
+    }
 }
