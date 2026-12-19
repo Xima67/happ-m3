@@ -146,6 +146,35 @@ function Invoke-Git {
     return $text
 }
 
+function Push-Main {
+    $pushUrl = "https://x-access-token:$script:GitHubToken@github.com/$Owner/$Repo.git"
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            Invoke-Git -Arguments @('-C', $RepoRoot, 'push', $pushUrl, 'HEAD:main') -FailureMessage 'Failed to push main' | Out-Null
+            return
+        } catch {
+            $message = $_.Exception.Message
+            if ($attempt -ge 3 -or $message -notmatch 'non-fast-forward|fetch first|Updates were rejected') {
+                throw
+            }
+            Write-Output "Remote main advanced; rebasing local commits and retrying push"
+            Invoke-Git -Arguments @('-C', $RepoRoot, 'fetch', $pushUrl, 'main') -FailureMessage 'Failed to fetch main for rebase' | Out-Null
+            try {
+                Invoke-Git -Arguments @('-C', $RepoRoot, 'rebase', 'FETCH_HEAD') -FailureMessage 'Failed to rebase local commits onto origin/main' | Out-Null
+            } catch {
+                $previousErrorAction = $ErrorActionPreference
+                $ErrorActionPreference = 'Continue'
+                try {
+                    & $script:GitExe -C $RepoRoot 'rebase' '--abort' 2>&1 | Out-Null
+                } finally {
+                    $ErrorActionPreference = $previousErrorAction
+                }
+                throw
+            }
+        }
+    }
+}
+
 function Send-ReleaseAsset {
     param(
         [string]$UploadUrl,
@@ -321,8 +350,7 @@ if (-not [string]::IsNullOrWhiteSpace($staged)) {
     Invoke-Git -Arguments @('-C', $RepoRoot, 'commit', '-m', "Release Happ M3 $targetVersion") -FailureMessage 'Failed to commit release changes' | Out-Null
     Write-Output "Committed source changes for $releaseTag"
 }
-$pushUrl = "https://x-access-token:$script:GitHubToken@github.com/$Owner/$Repo.git"
-Invoke-Git -Arguments @('-C', $RepoRoot, 'push', $pushUrl, 'HEAD:main') -FailureMessage 'Failed to push main' | Out-Null
+Push-Main
 Write-Output "Pushed main to GitHub"
 
 $releases = Invoke-GitHub -Method 'GET' -Uri "$GitHubApi/releases?per_page=100"
@@ -402,7 +430,7 @@ $manifestStaged = Invoke-Git -Arguments @('-C', $RepoRoot, 'diff', '--cached', '
 if (-not [string]::IsNullOrWhiteSpace($manifestStaged)) {
     Invoke-Git -Arguments @('-C', $RepoRoot, 'commit', '-m', "Update OTA manifest for Happ M3 $targetVersion") -FailureMessage 'Failed to commit update.json' | Out-Null
 }
-Invoke-Git -Arguments @('-C', $RepoRoot, 'push', $pushUrl, 'HEAD:main') -FailureMessage 'Failed to push OTA manifest' | Out-Null
+Push-Main
 
 $pagesBase = "https://$($Owner.ToLowerInvariant()).github.io/$Repo/"
 $deadline = (Get-Date).AddSeconds(180)
