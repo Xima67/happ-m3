@@ -30,9 +30,9 @@ VPN-клиент в стиле Material 3 для Android и Windows на баз�
 
 1. Создайте `local.properties` с путём к SDK: `sdk.dir=C\:\\Android`.
 2. Положите `libv2ray.aar` в `app/libs/`.
-3. Выполните `gradle :app:assembleDebug` (или `gradlew` при наличии обёртки).
+3. Выполните `gradle :app:assembleRelease` (или `gradlew` при наличии обёртки).
 
-APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
+APK появится в `app/build/outputs/apk/release/app-release.apk`. Release-сборка оптимизирована R8 и подписана debug-ключом для совместимости автообновления.
 
 ## Сборка Windows
 
@@ -48,8 +48,8 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
 
 ```json
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
+  "versionCode": 5,
+  "versionName": "1.2.2",
   "apkUrl": "HappM3.apk",
   "sha256": "0123456789abcdef...",
   "notes": "Что нового"

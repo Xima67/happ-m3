@@ -294,7 +294,7 @@ if (-not $SkipBuild) {
     $previousErrorAction = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        & $GradleExe ':app:testDebugUnitTest' ':app:assembleDebug' '--console=plain'
+        & $GradleExe ':app:testDebugUnitTest' ':app:assembleRelease' '--console=plain'
         $gradleExit = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $previousErrorAction
@@ -304,7 +304,7 @@ if (-not $SkipBuild) {
     }
 }
 
-$builtApk = Join-Path $RepoRoot 'app\build\outputs\apk\debug\app-debug.apk'
+$builtApk = Join-Path $RepoRoot 'app\build\outputs\apk\release\app-release.apk'
 if (-not (Test-Path -LiteralPath $builtApk)) {
     throw "Built APK not found at $builtApk"
 }

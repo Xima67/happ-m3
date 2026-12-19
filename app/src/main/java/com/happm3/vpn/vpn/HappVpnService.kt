@@ -219,7 +219,7 @@ class HappVpnService : VpnService() {
         statsJob?.cancel()
         statsJob = scope.launch {
             while (isActive) {
-                delay(1000)
+                delay(STATS_POLL_INTERVAL_MS)
                 try {
                     val raw = c.queryAllOutboundTrafficStats()
                     if (!raw.isNullOrEmpty()) {
@@ -307,6 +307,7 @@ class HappVpnService : VpnService() {
         private const val TAG = "HappVpnService"
         private const val CHANNEL_ID = "vpn_status"
         private const val NOTIF_ID = 1001
+        private const val STATS_POLL_INTERVAL_MS = 2_000L
         const val ACTION_CONNECT = "com.happm3.vpn.action.CONNECT"
         const val ACTION_DISCONNECT = "com.happm3.vpn.action.DISCONNECT"
         const val EXTRA_PROFILE_ID = "profile_id"

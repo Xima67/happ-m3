@@ -510,16 +510,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (code !in 200..299) throw IllegalStateException("Сервер обновлений ответил HTTP $code")
             val total = conn.contentLengthLong.takeIf { it > 0L }
             var downloaded = 0L
+            var lastPercent = -1
             conn.inputStream.use { input ->
                 FileOutputStream(dest).use { output ->
-                    val buffer = ByteArray(64 * 1024)
+                    val buffer = ByteArray(256 * 1024)
                     while (true) {
                         currentCoroutineContext().ensureActive()
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
                         downloaded += read
-                        onProgress(if (total != null) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null)
+                        if (total != null) {
+                            val progress = (downloaded.toFloat() / total).coerceIn(0f, 1f)
+                            val percent = (progress * 100).toInt()
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                onProgress(progress)
+                            }
+                        }
                     }
                 }
             }
