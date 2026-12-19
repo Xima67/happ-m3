@@ -48,8 +48,8 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
 
 ```json
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
+  "versionCode": 4,
+  "versionName": "1.2.1",
   "apkUrl": "HappM3.apk",
   "sha256": "0123456789abcdef...",
   "notes": "Что нового"

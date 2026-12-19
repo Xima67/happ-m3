@@ -1,5 +1,6 @@
 package com.happm3.vpn
 
+import com.happm3.vpn.model.AppSettings
 import com.happm3.vpn.model.Profile
 import com.happm3.vpn.update.UpdateManifestParser
 import com.happm3.vpn.util.ProfileSorter
@@ -31,6 +32,17 @@ class AppFeaturesTest {
         assertEquals(
             list.map { it.id },
             ProfileSorter.sort(list, pings, byPing = false).map { it.id }
+        )
+    }
+
+    @Test
+    fun sortsByPingByDefault() {
+        val list = listOf(profile("a"), profile("b"), profile("c"))
+        val pings = mapOf("a" to 140L, "b" to 20L, "c" to 75L)
+
+        assertEquals(
+            listOf("b", "c", "a"),
+            ProfileSorter.sort(list, pings, AppSettings().sortByPing).map { it.id }
         )
     }
 

@@ -59,7 +59,7 @@ object Prefs {
                 mtu = o.optInt("mtu", 1500),
                 selectedId = if (o.isNull("selectedId")) null else o.optString("selectedId").ifEmpty { null },
                 subscriptionUrl = if (o.isNull("subscriptionUrl")) null else o.optString("subscriptionUrl").ifEmpty { null },
-                sortByPing = o.optBoolean("sortByPing", false),
+                sortByPing = if (o.has("sortByPingSet")) o.optBoolean("sortByPing", true) else true,
                 updateUrl = when {
                     !o.has("updateUrl") -> AppSettings.DEFAULT_UPDATE_URL
                     o.isNull("updateUrl") -> null
@@ -81,6 +81,7 @@ object Prefs {
             put("selectedId", s.selectedId ?: JSONObject.NULL)
             put("subscriptionUrl", s.subscriptionUrl ?: JSONObject.NULL)
             put("sortByPing", s.sortByPing)
+            put("sortByPingSet", true)
             put("updateUrl", s.updateUrl ?: JSONObject.NULL)
             put("autoCheckUpdates", s.autoCheckUpdates)
         }

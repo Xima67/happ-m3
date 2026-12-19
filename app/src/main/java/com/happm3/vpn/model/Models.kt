@@ -17,7 +17,7 @@ data class AppSettings(
     val mtu: Int = 1500,
     val selectedId: String? = null,
     val subscriptionUrl: String? = null,
-    val sortByPing: Boolean = false,
+    val sortByPing: Boolean = true,
     val updateUrl: String? = DEFAULT_UPDATE_URL,
     val autoCheckUpdates: Boolean = true
 ) {

@@ -35,6 +35,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -130,9 +131,6 @@ fun ServersScreen(
                             )
                         }
                     }
-                    IconButton(onClick = onPingAll, enabled = profiles.isNotEmpty() && !busy) {
-                        Icon(Icons.Rounded.Speed, contentDescription = "Проверить все")
-                    }
                     if (hasSubscription) {
                         IconButton(onClick = onRefreshSubscription, enabled = !busy) {
                             Icon(Icons.Rounded.Refresh, contentDescription = "Обновить подписку")
@@ -150,6 +148,33 @@ fun ServersScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            if (profiles.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = sortByPing,
+                        onClick = { onSortByPingChange(!sortByPing) },
+                        label = { Text("По пингу") },
+                        leadingIcon = {
+                            Icon(
+                                if (sortByPing) Icons.Rounded.Check else Icons.Rounded.SwapVert,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onPingAll, enabled = !busy) {
+                        Icon(Icons.Rounded.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Проверить все")
+                    }
+                }
+            }
             if (busy) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }

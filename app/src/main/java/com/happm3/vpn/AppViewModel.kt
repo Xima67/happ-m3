@@ -22,6 +22,7 @@ import com.happm3.vpn.vpn.VpnState
 import com.happm3.vpn.vpn.VpnUiState
 import go.Seq
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -220,30 +221,36 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun ping(profileId: String) {
         val profile = _profiles.value.firstOrNull { it.id == profileId } ?: return
-        pingJobs.remove(profileId)?.cancel()
+        if (pingJobs[profileId]?.isActive == true) return
         _pings.value = _pings.value + (profileId to PING_PENDING)
-        pingJobs[profileId] = launchPingJob(profile)
+        launchPingJob(profile)
     }
 
     fun pingAll() {
-        val list = _profiles.value
-        if (list.isEmpty()) return
-        list.forEach { pingJobs.remove(it.id)?.cancel() }
-        _pings.value = _pings.value + list.associate { it.id to PING_PENDING }
-        list.forEach { profile -> pingJobs[profile.id] = launchPingJob(profile) }
+        val targets = _profiles.value.filter { pingJobs[it.id]?.isActive != true }
+        if (targets.isEmpty()) return
+        _pings.value = _pings.value + targets.associate { it.id to PING_PENDING }
+        targets.forEach { launchPingJob(it) }
     }
 
-    private fun launchPingJob(profile: Profile): Job = viewModelScope.launch {
-        val result = try {
-            pingSemaphore.withPermit { measure(profile) }
-        } catch (t: CancellationException) {
-            throw t
-        } catch (_: Throwable) {
-            -1L
+    private fun launchPingJob(profile: Profile) {
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val result = try {
+                pingSemaphore.withPermit { measure(profile) }
+            } catch (t: CancellationException) {
+                throw t
+            } catch (_: Throwable) {
+                -1L
+            }
+            if (_profiles.value.any { it.id == profile.id }) {
+                _pings.value = _pings.value + (profile.id to result)
+            }
         }
-        if (_profiles.value.any { it.id == profile.id }) {
-            _pings.value = _pings.value + (profile.id to result)
+        pingJobs[profile.id] = job
+        job.invokeOnCompletion {
+            if (pingJobs[profile.id] === job) pingJobs.remove(profile.id)
         }
+        job.start()
     }
 
     private suspend fun measure(profile: Profile): Long = withContext(Dispatchers.IO) {
@@ -594,7 +601,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val PING_URL = "https://www.gstatic.com/generate_204"
-        private const val PING_CONCURRENCY = 4
+        private const val PING_CONCURRENCY = 2
         private const val AUTO_CHECK_THROTTLE_MS = 60_000L
         private const val BACKGROUND_FILE = "app_background.jpg"
         private const val MAX_BACKGROUND_DIM = 1600
