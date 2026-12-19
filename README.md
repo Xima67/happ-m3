@@ -1,5 +1,5 @@
 # Happ M3
-https://t.me/happm3-тгк канал проекта подписывайтесь
+https://t.me/happm3 -тгк канал проекта подписывайтесь
 
 VPN-клиент в стиле Material 3 для Android и Windows на базе ядра Xray.
 
