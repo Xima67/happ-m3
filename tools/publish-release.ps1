@@ -350,7 +350,11 @@ if ($null -eq $release) {
 }
 
 $uploadBaseUrl = $release.upload_url -replace '\{[^}]*\}$', ''
-$existingAssets = @(Invoke-GitHub -Method 'GET' -Uri "$($release.assets_url)?per_page=100")
+$assetResponse = Invoke-GitHub -Method 'GET' -Uri "$($release.assets_url)?per_page=100"
+$existingAssets = @()
+if ($assetResponse) {
+    $existingAssets = @($assetResponse | Where-Object { $_ -and $_.PSObject.Properties['name'] -and $_.PSObject.Properties['id'] })
+}
 $assetsToUpload = @(@{ Name = 'HappM3.apk'; Path = $finalApk; Sha256 = $apkSha })
 if ($hasSetup) {
     $assetsToUpload += @{ Name = 'HappM3-Setup.exe'; Path = $setupPath; Sha256 = $null }
