@@ -87,6 +87,7 @@ fun SettingsScreen(
     onThemeModeChange: (String) -> Unit,
     onSeedColorChange: (Int) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
+    onLiquidGlassChange: (Boolean) -> Unit,
     onMtuChange: (Int) -> Unit,
     onSubscriptionUrlChange: (String) -> Unit,
     onRefreshSubscription: () -> Unit,
@@ -269,6 +270,25 @@ fun SettingsScreen(
                         checked = settings.dynamicColor && dynamicSupported,
                         onCheckedChange = onDynamicColorChange,
                         enabled = dynamicSupported
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Жидкое стекло", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = "Полупрозрачные карточки, мягкие блики и размытие фона",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = settings.liquidGlass,
+                        onCheckedChange = onLiquidGlassChange
                     )
                 }
             }
@@ -530,7 +550,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(10.dp))
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = scheme.surfaceContainerHigh,
+                    color = glassContainerColor(scheme.surfaceContainerHigh, alpha = 0.56f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

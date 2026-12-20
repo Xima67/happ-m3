@@ -22,6 +22,26 @@ public partial class ServersPage : UserControl
         dialog.ShowDialog();
     }
 
+    private void Sort_Click(object sender, RoutedEventArgs e)
+    {
+        if (SortButton.ContextMenu == null) return;
+        SortByNameItem.IsChecked = !AppState.Current.SortByPing;
+        SortByPingItem.IsChecked = AppState.Current.SortByPing;
+        SortButton.ContextMenu.PlacementTarget = SortButton;
+        SortButton.ContextMenu.Placement = PlacementMode.Bottom;
+        SortButton.ContextMenu.IsOpen = true;
+    }
+
+    private void SortByName_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.Current.SetSortByPing(false);
+    }
+
+    private void SortByPing_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.Current.SetSortByPing(true);
+    }
+
     private async void PingAll_Click(object sender, RoutedEventArgs e)
     {
         await AppState.Current.PingAllAsync();

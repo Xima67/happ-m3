@@ -1,6 +1,5 @@
 package com.happm3.vpn.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,7 +109,7 @@ fun ServersScreen(
                             onDismissRequest = { showSortMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Как добавлены") },
+                                text = { Text("По имени (А–Я)") },
                                 onClick = {
                                     onSortByPingChange(false)
                                     showSortMenu = false
@@ -158,7 +157,7 @@ fun ServersScreen(
                     FilterChip(
                         selected = sortByPing,
                         onClick = { onSortByPingChange(!sortByPing) },
-                        label = { Text("По пингу") },
+                        label = { Text(if (sortByPing) "По пингу" else "По имени") },
                         leadingIcon = {
                             Icon(
                                 if (sortByPing) Icons.Rounded.Check else Icons.Rounded.SwapVert,
@@ -240,9 +239,13 @@ private fun ServerCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceContainerLow
+            containerColor = if (selected) {
+                scheme.primaryContainer.copy(alpha = if (LocalLiquidGlass.current) 0.42f else 0.55f)
+            } else {
+                glassContainerColor(scheme.surfaceContainerLow)
+            }
         ),
-        border = if (selected) BorderStroke(1.5.dp, scheme.primary) else null
+        border = glassBorder(selected = selected)
     ) {
         Row(
             modifier = Modifier

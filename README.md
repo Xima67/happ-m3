@@ -7,8 +7,10 @@ VPN-клиент в стиле Material 3 для Android и Windows на баз�
 
 - Протоколы VLESS (включая Reality), VMess, Trojan и Shadowsocks.
 - Импорт серверов по ссылкам и подпискам (base64-список или список ссылок).
-- Проверка задержки серверов и сортировка по пингу.
+- Автообновление серверов из подписки при входе в приложение (Android и Windows).
+- Проверка задержки серверов и сортировка по имени или пингу на Android и Windows.
 - Material 3: светлая и тёмная тема, динамические цвета Android 12+, выбор акцентного цвета.
+- Жидкое стекло на Android: полупрозрачные карточки, блики и размытие фона; включается и выключается в настройках.
 - Собственный фон приложения из галереи (Android).
 - Тёмная адаптивная иконка Android и оптимизации для быстрой работы на телефонах.
 - OTA-обновления Android: проверка по `update.json` или прямой ссылке на APK, проверка SHA-256, установка через FileProvider. Автопроверка выполняется при запуске и возврате в приложение, новая сборка автоматически скачивается и передаётся системному установщику.
@@ -50,8 +52,8 @@ APK появится в `app/build/outputs/apk/release/app-release.apk`. Release
 
 ```json
 {
-  "versionCode": 7,
-  "versionName": "1.3.1",
+  "versionCode": 8,
+  "versionName": "1.4.0",
   "apkUrl": "HappM3.apk",
   "sha256": "0123456789abcdef...",
   "notes": "Что нового"
@@ -68,11 +70,11 @@ Windows-приложение проверяет манифест `https://xima67
 
 ```json
 {
-  "version": "1.3.1",
-  "setupUrl": "https://github.com/Xima67/happ-m3/releases/download/v1.3.1/HappM3-Setup.exe",
+  "version": "1.4.0",
+  "setupUrl": "https://github.com/Xima67/happ-m3/releases/download/v1.4.0/HappM3-Setup.exe",
   "sha256": "0123456789abcdef...",
   "size": 83648285,
-  "releaseUrl": "https://github.com/Xima67/happ-m3/releases/tag/v1.3.1",
+  "releaseUrl": "https://github.com/Xima67/happ-m3/releases/tag/v1.4.0",
   "notes": "Что нового"
 }
 ```

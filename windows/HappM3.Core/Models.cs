@@ -20,5 +20,6 @@ public sealed class AppSettings
     public string? SubscriptionUrl { get; set; }
     public string ConnectionMode { get; set; } = "tun";
     public bool SetSystemProxy { get; set; } = true;
+    public bool SortByPing { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
 }

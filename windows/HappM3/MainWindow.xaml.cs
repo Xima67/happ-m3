@@ -30,7 +30,11 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             ShowPage("home");
-            if (!App.IsSmokeTest) AppState.Current.StartAutoUpdateCheck();
+            if (!App.IsSmokeTest)
+            {
+                AppState.Current.StartAutoUpdateCheck();
+                AppState.Current.StartAutoRefreshSubscription();
+            }
         };
         Closed += (_, _) =>
         {

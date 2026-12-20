@@ -112,6 +112,19 @@ public sealed class ProfileVm : INotifyPropertyChanged
         Profile = profile;
     }
 
+    public void Update(Profile profile)
+    {
+        Profile.Name = profile.Name;
+        Profile.Protocol = profile.Protocol;
+        Profile.Address = profile.Address;
+        Profile.Port = profile.Port;
+        Profile.OutboundJson = profile.OutboundJson;
+        Profile.RawLink = profile.RawLink;
+        Ping = null;
+        Raise(nameof(Name));
+        Raise(nameof(Subtitle));
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void Raise([CallerMemberName] string? name = null) =>
@@ -212,6 +225,8 @@ public sealed class AppState : INotifyPropertyChanged
     private bool _updateDownloading;
     private bool _updateReady;
     private bool _autoUpdateCheckStarted;
+    private bool _autoSubscriptionRefreshStarted;
+    private bool _subscriptionRefreshing;
     private string _updateStatusText = "Проверка обновлений ещё не выполнялась";
     private string _updateError = "";
     private double _updateProgress;
@@ -343,6 +358,8 @@ public sealed class AppState : INotifyPropertyChanged
     public string UpdateVersionText => _availableUpdate == null ? "" : $"Доступно обновление {_availableUpdate.Version}";
     public string UpdateNotesText => _availableUpdate?.Notes ?? "";
     public bool AutoCheckUpdates => Settings.AutoCheckUpdates;
+    public bool SortByPing => Settings.SortByPing;
+    public string SortLabel => Settings.SortByPing ? "Сортировка: по пингу" : "Сортировка: по имени";
 
     public string ThemeMode => Settings.ThemeMode;
     public bool ThemeIsSystem => Settings.ThemeMode == "system";
@@ -382,6 +399,7 @@ public sealed class AppState : INotifyPropertyChanged
             Profiles.Add(new ProfileVm(p));
         }
         ApplyThemeCore();
+        ApplyProfileSort();
         EnsureSelection(save: false);
         Prefs.SaveSettings(Settings);
         RaiseAll();
@@ -557,6 +575,13 @@ public sealed class AppState : INotifyPropertyChanged
         if (_autoUpdateCheckStarted) return;
         _autoUpdateCheckStarted = true;
         if (Settings.AutoCheckUpdates) _ = CheckForUpdatesAsync(manual: false);
+    }
+
+    public void StartAutoRefreshSubscription()
+    {
+        if (_autoSubscriptionRefreshStarted) return;
+        _autoSubscriptionRefreshStarted = true;
+        if (HasSubscription) _ = RefreshSubscriptionAsync(silent: true);
     }
 
     public void SetAutoCheckUpdates(bool value)
@@ -954,62 +979,77 @@ public sealed class AppState : INotifyPropertyChanged
         return added;
     }
 
-    public async Task<int> RefreshSubscriptionAsync()
+    public async Task<int> RefreshSubscriptionAsync(bool silent = false)
     {
         var url = Settings.SubscriptionUrl?.Trim();
         if (string.IsNullOrWhiteSpace(url))
         {
-            Toast?.Invoke("Укажите ссылку на подписку в настройках");
+            if (!silent) Toast?.Invoke("Укажите ссылку на подписку в настройках");
             return 0;
         }
         if (!IsHttpUrl(url))
         {
-            Toast?.Invoke("Ссылка на подписку должна начинаться с http:// или https://");
+            if (!silent) Toast?.Invoke("Ссылка на подписку должна начинаться с http:// или https://");
             return 0;
         }
-        if (IsBusy || _status is VpnStatus.Connecting or VpnStatus.Disconnecting)
+        if (_subscriptionRefreshing || IsBusy || _status is VpnStatus.Connecting or VpnStatus.Disconnecting)
         {
-            Toast?.Invoke("Дождитесь завершения текущей операции");
+            if (!silent) Toast?.Invoke("Дождитесь завершения текущей операции");
             return 0;
         }
-        IsBusy = true;
-        RaiseAll();
+        _subscriptionRefreshing = true;
+        if (!silent)
+        {
+            IsBusy = true;
+            RaiseAll();
+        }
         try
         {
             var (content, error) = await FetchUrlAsync(url);
             if (error != null)
             {
-                _errorText = error;
-                RaiseAll();
-                Toast?.Invoke(error);
+                if (!silent)
+                {
+                    _errorText = error;
+                    RaiseAll();
+                    Toast?.Invoke(error);
+                }
                 return 0;
             }
             if (content == null)
             {
-                Toast?.Invoke("Не удалось загрузить подписку");
+                if (!silent) Toast?.Invoke("Не удалось загрузить подписку");
                 return 0;
             }
             var parsed = LinkParser.ParseLinks(content);
             if (parsed.Count == 0)
             {
-                var message = "В подписке не найдено поддерживаемых серверов (поддерживаются vless, vmess, trojan, ss; формат Happ crypt5 — нет).";
-                _errorText = message;
-                RaiseAll();
-                Toast?.Invoke(message);
+                if (!silent)
+                {
+                    var message = "В подписке не найдено поддерживаемых серверов (поддерживаются vless, vmess, trojan, ss; формат Happ crypt5 — нет).";
+                    _errorText = message;
+                    RaiseAll();
+                    Toast?.Invoke(message);
+                }
                 return 0;
             }
             var added = MergeProfiles(parsed);
-            Toast?.Invoke(added > 0 ? $"Подписка обновлена: +{added} {ServersWord(added)}" : "Подписка загружена, новых серверов нет");
+            if (!silent)
+                Toast?.Invoke(added > 0 ? $"Подписка обновлена: +{added} {ServersWord(added)}" : "Подписка загружена, новых серверов нет");
             return added;
         }
         finally
         {
-            IsBusy = false;
-            RaiseAll();
+            _subscriptionRefreshing = false;
+            if (!silent)
+            {
+                IsBusy = false;
+                RaiseAll();
+            }
         }
     }
 
-    public async Task PingProfileAsync(ProfileVm vm)
+    public async Task PingProfileAsync(ProfileVm vm, bool applySort = true)
     {
         if (vm.IsPinging || !Profiles.Contains(vm)) return;
         vm.IsPinging = true;
@@ -1032,6 +1072,7 @@ public sealed class AppState : INotifyPropertyChanged
         finally
         {
             vm.IsPinging = false;
+            if (applySort) ApplyProfileSort();
         }
     }
 
@@ -1047,11 +1088,12 @@ public sealed class AppState : INotifyPropertyChanged
         _pingAllRunning = true;
         try
         {
-            foreach (var vm in list) await PingProfileAsync(vm);
+            foreach (var vm in list) await PingProfileAsync(vm, applySort: false);
         }
         finally
         {
             _pingAllRunning = false;
+            ApplyProfileSort();
         }
     }
 
@@ -1160,6 +1202,20 @@ public sealed class AppState : INotifyPropertyChanged
         SaveSettings();
     }
 
+    public void SetSortByPing(bool value)
+    {
+        if (Settings.SortByPing == value)
+        {
+            ApplyProfileSort();
+            return;
+        }
+        Settings.SortByPing = value;
+        Prefs.SaveSettings(Settings);
+        Raise(nameof(SortByPing));
+        Raise(nameof(SortLabel));
+        ApplyProfileSort();
+    }
+
     public void RequestNavigation(string page) => NavigationRequested?.Invoke(page);
 
     public void ReportError(string message)
@@ -1229,23 +1285,73 @@ public sealed class AppState : INotifyPropertyChanged
 
     private int MergeProfiles(IEnumerable<Profile> incoming)
     {
-        var existing = new HashSet<string>(Profiles.Select(p => p.Profile.Id), StringComparer.Ordinal);
+        var existing = new Dictionary<string, ProfileVm>(StringComparer.Ordinal);
+        foreach (var vm in Profiles)
+            existing[vm.Profile.Id] = vm;
         var added = 0;
+        var updated = 0;
         foreach (var profile in incoming)
         {
-            if (string.IsNullOrEmpty(profile.Id) || !existing.Add(profile.Id)) continue;
-            Profiles.Add(new ProfileVm(profile));
+            if (string.IsNullOrEmpty(profile.Id)) continue;
+            if (existing.TryGetValue(profile.Id, out var current))
+            {
+                if (SameProfile(current.Profile, profile)) continue;
+                current.Update(profile);
+                updated++;
+                continue;
+            }
+            var vm = new ProfileVm(profile);
+            Profiles.Add(vm);
+            existing[profile.Id] = vm;
             added++;
         }
-        if (added > 0)
+        if (added > 0 || updated > 0)
         {
             PersistProfiles();
             EnsureSelection();
             Prefs.SaveSettings(Settings);
+            ApplyProfileSort();
             RaiseAll();
         }
         return added;
     }
+
+    private static bool SameProfile(Profile a, Profile b) =>
+        a.Name == b.Name &&
+        a.Protocol == b.Protocol &&
+        a.Address == b.Address &&
+        a.Port == b.Port &&
+        a.OutboundJson == b.OutboundJson &&
+        a.RawLink == b.RawLink;
+
+    private void ApplyProfileSort()
+    {
+        if (Profiles.Count < 2) return;
+        var ordered = Settings.SortByPing
+            ? Profiles
+                .OrderBy(p => PingRank(p.Ping))
+                .ThenBy(p => p.Ping is >= 0 ? p.Ping!.Value : long.MaxValue)
+                .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(p => p.Profile.Id, StringComparer.Ordinal)
+                .ToList()
+            : Profiles
+                .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(p => p.Profile.Id, StringComparer.Ordinal)
+                .ToList();
+        for (var target = 0; target < ordered.Count; target++)
+        {
+            var currentIndex = Profiles.IndexOf(ordered[target]);
+            if (currentIndex != target) Profiles.Move(currentIndex, target);
+        }
+    }
+
+    private static int PingRank(long? ping) => ping switch
+    {
+        null => 2,
+        Format.PingPending => 1,
+        < 0 => 4,
+        _ => 0
+    };
 
     private void PersistProfiles()
     {

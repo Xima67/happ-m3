@@ -40,7 +40,10 @@ fun SectionCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(
+            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
+        ),
+        border = glassBorder()
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Text(
@@ -154,7 +157,10 @@ fun StatTile(icon: ImageVector, label: String, value: String, modifier: Modifier
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(
+            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
+        ),
+        border = glassBorder()
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),

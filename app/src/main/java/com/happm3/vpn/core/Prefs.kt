@@ -56,6 +56,7 @@ object Prefs {
                 seedColor = o.optInt("seedColor", 0xFF6750A4.toInt()),
                 themeMode = o.optString("themeMode", "system"),
                 dynamicColor = o.optBoolean("dynamicColor", false),
+                liquidGlass = o.optBoolean("liquidGlass", false),
                 mtu = o.optInt("mtu", 1500),
                 selectedId = if (o.isNull("selectedId")) null else o.optString("selectedId").ifEmpty { null },
                 subscriptionUrl = if (o.isNull("subscriptionUrl")) null else o.optString("subscriptionUrl").ifEmpty { null },
@@ -77,6 +78,7 @@ object Prefs {
             put("seedColor", s.seedColor)
             put("themeMode", s.themeMode)
             put("dynamicColor", s.dynamicColor)
+            put("liquidGlass", s.liquidGlass)
             put("mtu", s.mtu)
             put("selectedId", s.selectedId ?: JSONObject.NULL)
             put("subscriptionUrl", s.subscriptionUrl ?: JSONObject.NULL)

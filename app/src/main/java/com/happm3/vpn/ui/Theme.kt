@@ -4,7 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -12,14 +15,22 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.happm3.vpn.model.AppSettings
 import kotlin.math.abs
+import kotlin.math.max
 
 private fun hslColor(h: Float, s: Float, l: Float): Color = Color.hsl(
     hue = ((h % 360f) + 360f) % 360f,
@@ -127,6 +138,72 @@ fun seedScheme(seedColor: Int, dark: Boolean): ColorScheme {
     }
 }
 
+val LocalLiquidGlass = staticCompositionLocalOf { false }
+
+@Composable
+fun glassContainerColor(base: Color, alpha: Float = 0.58f): Color =
+    if (LocalLiquidGlass.current) base.copy(alpha = alpha) else base
+
+@Composable
+fun glassBorder(selected: Boolean = false): BorderStroke? {
+    if (selected) return BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+    if (!LocalLiquidGlass.current) return null
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.20f else 0.62f))
+}
+
+@Composable
+fun LiquidGlassBackdrop(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    val base = Brush.linearGradient(
+        listOf(scheme.background, if (dark) scheme.surfaceContainerLow else scheme.surfaceContainer)
+    )
+    Canvas(modifier.fillMaxSize()) {
+        drawRect(brush = base)
+        val radius = max(size.width, size.height) * 0.62f
+        val primaryCenter = Offset(size.width * 0.12f, size.height * 0.16f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    scheme.primary.copy(alpha = if (dark) 0.42f else 0.32f),
+                    Color.Transparent
+                ),
+                center = primaryCenter,
+                radius = radius
+            ),
+            radius = radius,
+            center = primaryCenter
+        )
+        val tertiaryCenter = Offset(size.width * 0.92f, size.height * 0.82f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    scheme.tertiary.copy(alpha = if (dark) 0.34f else 0.24f),
+                    Color.Transparent
+                ),
+                center = tertiaryCenter,
+                radius = radius * 0.9f
+            ),
+            radius = radius * 0.9f,
+            center = tertiaryCenter
+        )
+        val secondaryCenter = Offset(size.width * 0.85f, size.height * 0.18f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    scheme.secondary.copy(alpha = if (dark) 0.24f else 0.18f),
+                    Color.Transparent
+                ),
+                center = secondaryCenter,
+                radius = radius * 0.72f
+            ),
+            radius = radius * 0.72f,
+            center = secondaryCenter
+        )
+    }
+}
+
 @Composable
 fun HappTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val dark = when (settings.themeMode) {
@@ -153,7 +230,9 @@ fun HappTheme(settings: AppSettings, content: @Composable () -> Unit) {
             }
         }
     }
-    MaterialTheme(colorScheme = colorScheme, content = content)
+    CompositionLocalProvider(LocalLiquidGlass provides settings.liquidGlass) {
+        MaterialTheme(colorScheme = colorScheme, content = content)
+    }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

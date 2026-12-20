@@ -82,11 +82,14 @@ fun HomeScreen(
 
         Surface(
             shape = RoundedCornerShape(50),
-            color = when (status) {
-                VpnStatus.CONNECTED -> scheme.primaryContainer
-                VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> scheme.tertiaryContainer
-                else -> scheme.surfaceContainerHigh
-            },
+            color = glassContainerColor(
+                when (status) {
+                    VpnStatus.CONNECTED -> scheme.primaryContainer
+                    VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> scheme.tertiaryContainer
+                    else -> scheme.surfaceContainerHigh
+                },
+                alpha = 0.72f
+            ),
             contentColor = when (status) {
                 VpnStatus.CONNECTED -> scheme.onPrimaryContainer
                 VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> scheme.onTertiaryContainer
@@ -197,7 +200,10 @@ fun HomeScreen(
             onClick = onOpenServers,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow)
+            colors = CardDefaults.cardColors(
+                containerColor = glassContainerColor(scheme.surfaceContainerLow)
+            ),
+            border = glassBorder()
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),

@@ -14,6 +14,15 @@
                 <TextBlock Text="{Binding ProfilesCountText}" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="SortButton" Style="{StaticResource IconButton}" Click="Sort_Click" Margin="0,0,8,0" ToolTip="{Binding SortLabel}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem x:Name="SortByNameItem" Header="По имени" IsCheckable="True" Click="SortByName_Click"/>
+                            <MenuItem x:Name="SortByPingItem" Header="По пингу (быстрые сверху)" IsCheckable="True" Click="SortByPing_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <TextBlock Text="&#xE8CB;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"/>
+                </Button>
                 <Button Style="{StaticResource TonalButton}" Click="PingAll_Click" Margin="0,0,8,0" ToolTip="Проверить задержку всех серверов">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE916;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>

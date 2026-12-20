@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -77,6 +78,8 @@ import com.happm3.vpn.model.AppSettings
 import com.happm3.vpn.model.Profile
 import com.happm3.vpn.ui.HappTheme
 import com.happm3.vpn.ui.HomeScreen
+import com.happm3.vpn.ui.LiquidGlassBackdrop
+import com.happm3.vpn.ui.LocalLiquidGlass
 import com.happm3.vpn.ui.ServersScreen
 import com.happm3.vpn.ui.SettingsScreen
 import com.happm3.vpn.vpn.HappVpnService
@@ -133,22 +136,37 @@ class MainActivity : ComponentActivity() {
                         .background(MaterialTheme.colorScheme.background)
                 ) {
                     val photo = background
+                    val glass = settings.liquidGlass
+                    if (glass && photo == null) {
+                        LiquidGlassBackdrop(Modifier.fillMaxSize())
+                    }
                     if (photo != null) {
+                        val photoModifier = if (glass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Modifier.fillMaxSize().blur(26.dp)
+                        } else {
+                            Modifier.fillMaxSize()
+                        }
                         Image(
                             bitmap = photo,
                             contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = photoModifier,
                             contentScale = ContentScale.Crop
                         )
                         val scheme = MaterialTheme.colorScheme
                         val dark = scheme.background.luminance() < 0.5f
                         val scrim = if (dark) {
                             Brush.verticalGradient(
-                                listOf(Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.72f))
+                                listOf(
+                                    Color.Black.copy(alpha = if (glass) 0.34f else 0.42f),
+                                    Color.Black.copy(alpha = if (glass) 0.68f else 0.72f)
+                                )
                             )
                         } else {
                             Brush.verticalGradient(
-                                listOf(scheme.background.copy(alpha = 0.55f), scheme.background.copy(alpha = 0.80f))
+                                listOf(
+                                    scheme.background.copy(alpha = if (glass) 0.46f else 0.55f),
+                                    scheme.background.copy(alpha = if (glass) 0.74f else 0.80f)
+                                )
                             )
                         }
                         Box(
@@ -185,6 +203,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         viewModel.autoCheckForUpdates()
+        viewModel.autoRefreshSubscription()
     }
 
     private fun requestConnect(profileId: String) {
@@ -253,6 +272,13 @@ private fun AppRoot(
     val selected = profiles.firstOrNull { it.id == settings.selectedId } ?: profiles.firstOrNull()
     val snackbarHostState = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableStateOf(0) }
+    val glass = LocalLiquidGlass.current
+    val navigationBarAlpha = when {
+        glass && hasPhotoBackground -> 0.58f
+        glass -> 0.72f
+        hasPhotoBackground -> 0.86f
+        else -> 1f
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { message ->
@@ -275,7 +301,7 @@ private fun AppRoot(
         bottomBar = {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
-                    alpha = if (hasPhotoBackground) 0.86f else 1f
+                    alpha = navigationBarAlpha
                 )
             ) {
                 NavigationBarItem(
@@ -421,6 +447,7 @@ private fun SettingsTab(
         onThemeModeChange = viewModel::setThemeMode,
         onSeedColorChange = viewModel::setSeedColor,
         onDynamicColorChange = viewModel::setDynamicColor,
+        onLiquidGlassChange = viewModel::setLiquidGlass,
         onMtuChange = viewModel::setMtu,
         onSubscriptionUrlChange = viewModel::setSubscriptionUrl,
         onRefreshSubscription = viewModel::refreshSubscription,

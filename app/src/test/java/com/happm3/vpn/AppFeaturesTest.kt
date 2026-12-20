@@ -36,6 +36,21 @@ class AppFeaturesTest {
     }
 
     @Test
+    fun sortsByNameWhenPingSortDisabled() {
+        val list = listOf(
+            profile("id1").copy(name = "Charlie"),
+            profile("id2").copy(name = "alpha"),
+            profile("id3").copy(name = "Bravo"),
+            profile("id4").copy(name = "alpha")
+        )
+
+        assertEquals(
+            listOf("id2", "id4", "id3", "id1"),
+            ProfileSorter.sort(list, emptyMap(), byPing = false).map { it.id }
+        )
+    }
+
+    @Test
     fun sortsByPingByDefault() {
         val list = listOf(profile("a"), profile("b"), profile("c"))
         val pings = mapOf("a" to 140L, "b" to 20L, "c" to 75L)

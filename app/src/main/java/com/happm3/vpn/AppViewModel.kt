@@ -85,6 +85,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var updateJob: Job? = null
     private var lastAutoCheckAt = 0L
+    private var lastSubscriptionRefreshAt = 0L
     private val pingJobs = mutableMapOf<String, Job>()
     private val pingSemaphore = Semaphore(PING_CONCURRENCY)
 
@@ -149,25 +150,41 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshSubscription() {
+    fun refreshSubscription() = refreshSubscription(silent = false)
+
+    fun autoRefreshSubscription() {
+        val url = _settings.value.subscriptionUrl?.trim().orEmpty()
+        if (url.isEmpty() || _busy.value) return
+        val now = System.currentTimeMillis()
+        if (now - lastSubscriptionRefreshAt < SUBSCRIPTION_REFRESH_THROTTLE_MS) return
+        lastSubscriptionRefreshAt = now
+        refreshSubscription(silent = true)
+    }
+
+    private fun refreshSubscription(silent: Boolean) {
         val url = _settings.value.subscriptionUrl?.trim().orEmpty()
         if (url.isEmpty()) {
-            emit("Укажите URL подписки в настройках")
+            if (!silent) emit("Укажите URL подписки в настройках")
             return
         }
+        if (_busy.value) {
+            if (!silent) emit("Дождитесь завершения текущей операции")
+            return
+        }
+        lastSubscriptionRefreshAt = System.currentTimeMillis()
         viewModelScope.launch {
             _busy.value = true
             try {
                 val content = withContext(Dispatchers.IO) { fetchUrl(url) }
                 val parsed = withContext(Dispatchers.Default) { LinkParser.parseLinks(content) }
                 if (parsed.isEmpty()) {
-                    emit("Подписка не содержит поддерживаемых серверов")
+                    if (!silent) emit("Подписка не содержит поддерживаемых серверов")
                 } else {
                     val added = mergeProfiles(parsed)
-                    emit("Подписка обновлена, новых серверов: $added")
+                    if (!silent) emit("Подписка обновлена, новых серверов: $added")
                 }
             } catch (t: Throwable) {
-                emit("Ошибка загрузки подписки: ${t.message ?: "неизвестная ошибка"}")
+                if (!silent) emit("Ошибка загрузки подписки: ${t.message ?: "неизвестная ошибка"}")
             } finally {
                 _busy.value = false
             }
@@ -177,10 +194,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun mergeProfiles(incoming: List<Profile>): Int {
         val current = _profiles.value.toMutableList()
         val indexById = current.withIndex().associate { (i, p) -> p.id to i }.toMutableMap()
+        val changedIds = mutableSetOf<String>()
         var added = 0
         incoming.forEach { p ->
             val idx = indexById[p.id]
             if (idx != null) {
+                if (current[idx] != p) changedIds.add(p.id)
                 current[idx] = p
             } else {
                 indexById[p.id] = current.size
@@ -189,6 +208,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         _profiles.value = current
+        if (changedIds.isNotEmpty()) _pings.value = _pings.value - changedIds
         Prefs.saveProfiles(app, current)
         ensureSelection(current)
         return added
@@ -268,6 +288,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setSeedColor(color: Int) = updateSettings { it.copy(seedColor = color) }
 
     fun setDynamicColor(enabled: Boolean) = updateSettings { it.copy(dynamicColor = enabled) }
+
+    fun setLiquidGlass(enabled: Boolean) = updateSettings { it.copy(liquidGlass = enabled) }
 
     fun setMtu(mtu: Int) = updateSettings { it.copy(mtu = mtu.coerceIn(576, 9000)) }
 
@@ -611,6 +633,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private const val PING_URL = "https://www.gstatic.com/generate_204"
         private const val PING_CONCURRENCY = 2
         private const val AUTO_CHECK_THROTTLE_MS = 60_000L
+        private const val SUBSCRIPTION_REFRESH_THROTTLE_MS = 5 * 60_000L
         private const val BACKGROUND_FILE = "app_background.jpg"
         private const val MAX_BACKGROUND_DIM = 1600
         const val PING_PENDING = -2L
