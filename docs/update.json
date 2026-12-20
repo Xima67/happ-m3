@@ -1,9 +1,9 @@
 {
-    "versionCode":  7,
-    "versionName":  "1.3.1",
-    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.3.1/HappM3.apk",
-    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.3.1/HappM3-Setup.exe",
-    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.3.1",
-    "sha256":  "bb7f73d534913d55868bf75a00da1561dcf26f2e5cf4e500a0bf92536ea63019",
-    "notes":  "Happ M3 1.3.1\n\n• Исправлен запуск Windows-версии: ошибка привязки ProgressBar в разделе «Обновления» больше не прерывает старт приложения.\n• Добавлена автоматическая проверка запуска Windows-приложения при сборке релиза.\n• Остальные изменения из 1.3.0 сохранены: OTA-обновления Windows, плавные переходы интерфейса и оптимизированная release-сборка Android.\n\nЕсли у вас установлена неработающая версия 1.3.0 для Windows, установите HappM3-Setup.exe из этого релиза вручную один раз. Дальнейшие обновления будут устанавливаться через встроенный OTA."
+    "versionCode":  8,
+    "versionName":  "1.4.0",
+    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.0/HappM3.apk",
+    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.0/HappM3-Setup.exe",
+    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.4.0",
+    "sha256":  "c57a2c591386e0c4e5981c41554c8b5cbd22eaa56b4423cdd715402a22b11878",
+    "notes":  "Happ M3 1.4.0\n\nAndroid:\n- Жидкое стекло: полупрозрачные карточки, мягкие блики и размытие фона. Включается и выключается в настройках.\n- Автообновление серверов из подписки при входе в приложение.\n- Сортировка серверов по имени или пингу.\n\nWindows:\n- Сортировка серверов по имени или пингу.\n- Автообновление серверов из подписки при запуске.\n- Обновление существующих серверов подписки без дублирования.\n\nОбщие:\n- Автоматические OTA-обновления Android и Windows."
 }
