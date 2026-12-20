@@ -351,6 +351,18 @@ if (-not $SkipBuild) {
         throw "Windows publish failed with exit code $dotnetExit"
     }
 
+    Write-Output "Running Windows startup smoke test..."
+    $smokeProcess = Start-Process -FilePath $WindowsAppPath -ArgumentList '--smoke-test' -PassThru
+    if (-not $smokeProcess.WaitForExit(30000)) {
+        try { $smokeProcess.Kill() } catch {
+        }
+        throw "Windows startup smoke test timed out"
+    }
+    if ($smokeProcess.ExitCode -ne 0) {
+        throw "Windows startup smoke test failed with exit code $($smokeProcess.ExitCode)"
+    }
+    Write-Output "Windows startup smoke test passed"
+
     Write-Output "Building Windows installer..."
     $previousErrorAction = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'

@@ -7,6 +7,8 @@ namespace HappM3;
 
 public partial class App : Application
 {
+    internal static bool IsSmokeTest { get; private set; }
+
     internal static void LogError(string context, Exception ex)
     {
         try
@@ -43,12 +45,25 @@ public partial class App : Application
         try
         {
             var autoConnect = e.Args.Any(a => string.Equals(a, "--autoconnect", StringComparison.OrdinalIgnoreCase));
+            IsSmokeTest = e.Args.Any(a => string.Equals(a, "--smoke-test", StringComparison.OrdinalIgnoreCase));
             var state = AppState.Current;
             state.Initialize();
 
             var window = new MainWindow();
             MainWindow = window;
+            if (IsSmokeTest)
+            {
+                window.ShowInTaskbar = false;
+                window.ShowActivated = false;
+                window.Opacity = 0;
+            }
             window.Show();
+
+            if (IsSmokeTest)
+            {
+                window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => Shutdown(0)));
+                return;
+            }
 
             if (autoConnect)
             {

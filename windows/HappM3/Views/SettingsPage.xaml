@@ -173,7 +173,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <ProgressBar Height="4" Minimum="0" Maximum="1" Value="{Binding UpdateProgress}" IsIndeterminate="{Binding IsUpdateProgressIndeterminate}"
+                    <ProgressBar Height="4" Minimum="0" Maximum="1" Value="{Binding UpdateProgress, Mode=OneWay}" IsIndeterminate="{Binding IsUpdateProgressIndeterminate, Mode=OneWay}"
                                  Foreground="{DynamicResource Primary}" Background="{DynamicResource SurfaceContainerHighest}" BorderThickness="0"
                                  Visibility="{Binding IsUpdateProgressVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10"/>
 
