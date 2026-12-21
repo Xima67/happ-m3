@@ -1,8 +1,8 @@
 {
-    "version":  "1.4.0",
-    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.0/HappM3-Setup.exe",
-    "sha256":  "ec160a9aa936ad7a4d04988a530363e06a8d9ed4c049f5a23cdb01bb11f99e3e",
+    "version":  "1.4.1",
+    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.1/HappM3-Setup.exe",
+    "sha256":  "9579db99c3c7ad15d57f3d8bce3b7b88dc0e1b667e4bbe9e255389af0c22d82c",
     "size":  83648797,
-    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.4.0",
-    "notes":  "Happ M3 1.4.0\n\nAndroid:\n- Жидкое стекло: полупрозрачные карточки, мягкие блики и размытие фона. Включается и выключается в настройках.\n- Автообновление серверов из подписки при входе в приложение.\n- Сортировка серверов по имени или пингу.\n\nWindows:\n- Сортировка серверов по имени или пингу.\n- Автообновление серверов из подписки при запуске.\n- Обновление существующих серверов подписки без дублирования.\n\nОбщие:\n- Автоматические OTA-обновления Android и Windows."
+    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.4.1",
+    "notes":  "Happ M3 1.4.1\n\nAndroid:\n- Плавное переключение между «Главной», «Серверами» и «Настройками»: свайпом или нажатием.\n- Новая иконка приложения — фиолетовая с белой H, как в Windows-версии.\n\nWindows:\n- Функциональных изменений нет; обновление синхронизирует версию."
 }

@@ -1,9 +1,9 @@
 {
-    "versionCode":  8,
-    "versionName":  "1.4.0",
-    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.0/HappM3.apk",
-    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.0/HappM3-Setup.exe",
-    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.4.0",
-    "sha256":  "c57a2c591386e0c4e5981c41554c8b5cbd22eaa56b4423cdd715402a22b11878",
-    "notes":  "Happ M3 1.4.0\n\nAndroid:\n- Жидкое стекло: полупрозрачные карточки, мягкие блики и размытие фона. Включается и выключается в настройках.\n- Автообновление серверов из подписки при входе в приложение.\n- Сортировка серверов по имени или пингу.\n\nWindows:\n- Сортировка серверов по имени или пингу.\n- Автообновление серверов из подписки при запуске.\n- Обновление существующих серверов подписки без дублирования.\n\nОбщие:\n- Автоматические OTA-обновления Android и Windows."
+    "versionCode":  9,
+    "versionName":  "1.4.1",
+    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.1/HappM3.apk",
+    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.4.1/HappM3-Setup.exe",
+    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.4.1",
+    "sha256":  "b45abc4d71cc08d5a4bedb5cdee9e7599d2ad1e90b2d2596d0fc22a1a2f14150",
+    "notes":  "Happ M3 1.4.1\n\nAndroid:\n- Плавное переключение между «Главной», «Серверами» и «Настройками»: свайпом или нажатием.\n- Новая иконка приложения — фиолетовая с белой H, как в Windows-версии.\n\nWindows:\n- Функциональных изменений нет; обновление синхронизирует версию."
 }
