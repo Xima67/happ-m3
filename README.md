@@ -12,11 +12,11 @@ VPN-клиент в стиле Material 3 для Android и Windows на баз�
 - Material 3: светлая и тёмная тема, динамические цвета Android 12+, выбор акцентного цвета.
 - Жидкое стекло на Android: полупрозрачные карточки, блики и размытие фона; включается и выключается в настройках.
 - Собственный фон приложения из галереи (Android).
-- Тёмная адаптивная иконка Android и оптимизации для быстрой работы на телефонах.
+- Фиолетовая адаптивная иконка Android с белой H, как в Windows-версии, и оптимизации для быстрой работы на телефонах.
 - OTA-обновления Android: проверка по `update.json` или прямой ссылке на APK, проверка SHA-256, установка через FileProvider. Автопроверка выполняется при запуске и возврате в приложение, новая сборка автоматически скачивается и передаётся системному установщику.
 - Windows-версия на WPF (.NET 10): то же ядро Xray, системный прокси, установщик и OTA-обновления.
 - OTA-обновления Windows: автопроверка `windows-update.json`, загрузка установщика, проверка SHA-256, тихая установка и перезапуск приложения.
-- Плавные переходы между экранами в Android и Windows.
+- Плавные переходы между экранами в Windows и свайпы между вкладками на Android.
 
 ## Структура
 
@@ -52,8 +52,8 @@ APK появится в `app/build/outputs/apk/release/app-release.apk`. Release
 
 ```json
 {
-  "versionCode": 8,
-  "versionName": "1.4.0",
+  "versionCode": 9,
+  "versionName": "1.4.1",
   "apkUrl": "HappM3.apk",
   "sha256": "0123456789abcdef...",
   "notes": "Что нового"
@@ -70,11 +70,11 @@ Windows-приложение проверяет манифест `https://xima67
 
 ```json
 {
-  "version": "1.4.0",
-  "setupUrl": "https://github.com/Xima67/happ-m3/releases/download/v1.4.0/HappM3-Setup.exe",
+  "version": "1.4.1",
+  "setupUrl": "https://github.com/Xima67/happ-m3/releases/download/v1.4.1/HappM3-Setup.exe",
   "sha256": "0123456789abcdef...",
   "size": 83648285,
-  "releaseUrl": "https://github.com/Xima67/happ-m3/releases/tag/v1.4.0",
+  "releaseUrl": "https://github.com/Xima67/happ-m3/releases/tag/v1.4.1",
   "notes": "Что нового"
 }
 ```

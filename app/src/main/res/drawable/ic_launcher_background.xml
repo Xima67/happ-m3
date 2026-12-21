@@ -13,13 +13,10 @@
                 android:endX="108"
                 android:endY="108"
                 android:type="linear">
-                <item android:color="#FF07111F" android:offset="0.0" />
-                <item android:color="#FF0B2B3F" android:offset="0.55" />
-                <item android:color="#FF0E5363" android:offset="1.0" />
+                <item android:color="#FF6B50A2" android:offset="0.0" />
+                <item android:color="#FF7B4F9C" android:offset="0.5" />
+                <item android:color="#FF954E91" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
-    <path
-        android:fillColor="#22FFFFFF"
-        android:pathData="M108,0 L108,108 L0,108 Z" />
 </vector>

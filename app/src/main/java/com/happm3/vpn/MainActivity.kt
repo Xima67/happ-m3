@@ -19,13 +19,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -37,6 +30,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Home
@@ -58,9 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -84,6 +77,7 @@ import com.happm3.vpn.ui.ServersScreen
 import com.happm3.vpn.ui.SettingsScreen
 import com.happm3.vpn.vpn.HappVpnService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -271,7 +265,11 @@ private fun AppRoot(
 
     val selected = profiles.firstOrNull { it.id == settings.selectedId } ?: profiles.firstOrNull()
     val snackbarHostState = remember { SnackbarHostState() }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    val pagerState = rememberPagerState(pageCount = { 3 })
+    val scope = rememberCoroutineScope()
+    fun navigateTo(page: Int) {
+        scope.launch { pagerState.animateScrollToPage(page) }
+    }
     val glass = LocalLiquidGlass.current
     val navigationBarAlpha = when {
         glass && hasPhotoBackground -> 0.58f
@@ -305,20 +303,20 @@ private fun AppRoot(
                 )
             ) {
                 NavigationBarItem(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
+                    selected = pagerState.currentPage == 0,
+                    onClick = { navigateTo(0) },
                     icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
                     label = { Text("Главная") }
                 )
                 NavigationBarItem(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
+                    selected = pagerState.currentPage == 1,
+                    onClick = { navigateTo(1) },
                     icon = { Icon(Icons.Rounded.Dns, contentDescription = null) },
                     label = { Text("Серверы") }
                 )
                 NavigationBarItem(
-                    selected = tab == 2,
-                    onClick = { tab = 2 },
+                    selected = pagerState.currentPage == 2,
+                    onClick = { navigateTo(2) },
                     icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
                     label = { Text("Настройки") }
                 )
@@ -330,16 +328,10 @@ private fun AppRoot(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            AnimatedContent(
-                targetState = tab,
-                transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { width -> direction * (width / 12) })
-                        .togetherWith(
-                            fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { width -> -direction * (width / 14) }
-                        )
-                },
-                label = "main-tabs"
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1
             ) { currentTab ->
                 when (currentTab) {
                     0 -> HomeTab(
@@ -347,7 +339,7 @@ private fun AppRoot(
                         selected = selected,
                         onConnect = { selected?.let { onConnect(it.id) } },
                         onDisconnect = onDisconnect,
-                        onOpenServers = { tab = 1 },
+                        onOpenServers = { navigateTo(1) },
                         modifier = Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
