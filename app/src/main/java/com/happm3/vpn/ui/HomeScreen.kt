@@ -73,7 +73,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(top = 12.dp, bottom = 200.dp),
+                .padding(top = 12.dp, bottom = 232.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(8.dp))
@@ -292,12 +292,12 @@ fun HomeScreen(
                 onClick = { if (connected) onDisconnect() else onConnect() }
             ) {
                 Box(
-                    modifier = Modifier.size(124.dp),
+                    modifier = Modifier.size(156.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(94.dp)
+                            .size(118.dp)
                             .alpha(coreAlpha)
                             .clip(CircleShape)
                             .background(coreBrush)
@@ -307,14 +307,14 @@ fun HomeScreen(
                         if (transitional) {
                             CircularProgressIndicator(
                                 color = coreContent,
-                                strokeWidth = 4.dp,
-                                modifier = Modifier.size(42.dp)
+                                strokeWidth = 5.dp,
+                                modifier = Modifier.size(54.dp)
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.PowerSettingsNew,
                                 contentDescription = if (connected) "Отключить" else "Подключить",
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(64.dp),
                                 tint = coreContent
                             )
                         }

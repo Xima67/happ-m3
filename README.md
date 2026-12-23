@@ -53,8 +53,8 @@ APK появится в `app/build/outputs/apk/release/app-release.apk`. Release
 
 ```json
 {
-  "versionCode": 10,
-  "versionName": "1.5.0",
+  "versionCode": 11,
+  "versionName": "1.5.1",
   "apkUrl": "HappM3.apk",
   "sha256": "0123456789abcdef...",
   "notes": "Что нового"
@@ -71,11 +71,11 @@ Windows-приложение проверяет манифест `https://xima67
 
 ```json
 {
-  "version": "1.5.0",
-  "setupUrl": "https://github.com/Xima67/happ-m3/releases/download/v1.5.0/HappM3-Setup.exe",
+  "version": "1.5.1",
+  "setupUrl": "https://github.com/Xima67/happ-m3/releases/download/v1.5.1/HappM3-Setup.exe",
   "sha256": "0123456789abcdef...",
   "size": 83648285,
-  "releaseUrl": "https://github.com/Xima67/happ-m3/releases/tag/v1.5.0",
+  "releaseUrl": "https://github.com/Xima67/happ-m3/releases/tag/v1.5.1",
   "notes": "Что нового"
 }
 ```
