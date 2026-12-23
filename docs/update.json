@@ -1,9 +1,9 @@
 {
-    "versionCode":  10,
-    "versionName":  "1.5.0",
-    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.5.0/HappM3.apk",
-    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.5.0/HappM3-Setup.exe",
-    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.5.0",
-    "sha256":  "796b1d5c131a89e333b8aebd61a840f538ecb62bccc99ecc0beb48deff148479",
-    "notes":  "Happ M3 1.5.0\n\nAndroid:\n- Жидкое стекло в стиле iOS 26: полупрозрачные «стеклянные» карточки и капсулы, блики по краям, плавающая нижняя панель вкладок.\n- Кнопка подключения перенесена к низу экрана и оформлена как плавающая стеклянная кнопка с таймером соединения.\n- Жидкое стекло включено по умолчанию; переключатель остался в настройках.\n- Размытие фона теперь готовится один раз и кэшируется — интерфейс остаётся плавным, без просадок FPS.\n- Все прежние возможности сохранены: серверы, подписки, пинг, темы, свой фон и OTA-обновления.\n\nWindows:\n- Функциональных изменений нет; обновление синхронизирует версию."
+    "versionCode":  11,
+    "versionName":  "1.5.1",
+    "apkUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.5.1/HappM3.apk",
+    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.5.1/HappM3-Setup.exe",
+    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.5.1",
+    "sha256":  "0ac6136d1dc3269a9339d2e66d8b808d92d302033157b2394b8eb9b3fc216a6a",
+    "notes":  "Happ M3 1.5.1\n\nAndroid:\n- Кнопка подключения внизу экрана стала больше: 156 dp с крупной иконкой питания.\n- Увеличен отступ прокрутки, чтобы контент не перекрывался кнопкой.\n\nWindows:\n- Функциональных изменений нет; обновление синхронизирует версию."
 }
