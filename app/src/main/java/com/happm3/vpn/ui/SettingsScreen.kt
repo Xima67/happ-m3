@@ -281,7 +281,7 @@ fun SettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text("Жидкое стекло", style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            text = "Полупрозрачные карточки, мягкие блики и размытие фона",
+                            text = "Стиль iOS 26: прозрачные капсулы, блики и мягкое размытие фона",
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant
                         )
@@ -548,9 +548,9 @@ fun SettingsScreen(
                     color = scheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = glassContainerColor(scheme.surfaceContainerHigh, alpha = 0.56f),
+                GlassSurface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = scheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

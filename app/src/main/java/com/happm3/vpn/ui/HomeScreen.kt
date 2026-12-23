@@ -2,7 +2,6 @@ package com.happm3.vpn.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,13 +24,9 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.PowerSettingsNew
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -55,7 +51,6 @@ import com.happm3.vpn.vpn.VpnStatus
 import com.happm3.vpn.vpn.VpnUiState
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     selected: Profile?,
@@ -70,235 +65,270 @@ fun HomeScreen(
     val connected = status == VpnStatus.CONNECTED
     val transitional = status == VpnStatus.CONNECTING || status == VpnStatus.DISCONNECTING
     val scheme = MaterialTheme.colorScheme
+    val buttonEnabled = !transitional && (connected || selected != null)
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(12.dp))
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 200.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(8.dp))
 
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = glassContainerColor(
-                when (status) {
-                    VpnStatus.CONNECTED -> scheme.primaryContainer
-                    VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> scheme.tertiaryContainer
-                    else -> scheme.surfaceContainerHigh
-                },
-                alpha = 0.72f
-            ),
-            contentColor = when (status) {
+            val chipColor = when (status) {
+                VpnStatus.CONNECTED -> scheme.primaryContainer
+                VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> scheme.tertiaryContainer
+                else -> scheme.surfaceContainerHigh
+            }
+            val chipContent = when (status) {
                 VpnStatus.CONNECTED -> scheme.onPrimaryContainer
                 VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> scheme.onTertiaryContainer
                 else -> scheme.onSurfaceVariant
             }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when (status) {
-                                VpnStatus.CONNECTED -> Color(0xFF22C55E)
-                                VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> Color(0xFFF59E0B)
-                                else -> scheme.outline
-                            }
-                        )
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = when (status) {
-                        VpnStatus.CONNECTED -> "Подключено"
-                        VpnStatus.CONNECTING -> "Подключение…"
-                        VpnStatus.DISCONNECTING -> "Отключение…"
-                        else -> "Не подключено"
-                    },
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        val buttonEnabled = !transitional && (connected || selected != null)
-        val brush = if (connected) {
-            Brush.linearGradient(listOf(scheme.primary, scheme.tertiary))
-        } else {
-            Brush.linearGradient(listOf(scheme.primaryContainer, scheme.surfaceContainerHighest))
-        }
-        val contentColor = if (connected) scheme.onPrimary else scheme.primary
-        Box(
-            modifier = Modifier
-                .size(210.dp)
-                .clip(CircleShape)
-                .background(brush)
-                .border(
-                    width = 1.dp,
-                    color = if (connected) Color.Transparent else scheme.outlineVariant,
-                    shape = CircleShape
-                )
-                .clickable(enabled = buttonEnabled) {
-                    if (connected) onDisconnect() else onConnect()
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(182.dp)
-                    .border(
-                        width = 1.dp,
-                        color = contentColor.copy(alpha = 0.25f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (transitional) {
-                    CircularProgressIndicator(
-                        color = contentColor,
-                        strokeWidth = 4.dp,
-                        modifier = Modifier.size(72.dp)
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.PowerSettingsNew,
-                        contentDescription = if (connected) "Отключить" else "Подключить",
-                        modifier = Modifier.size(84.dp),
-                        tint = contentColor
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        if (connected) {
-            ConnectionDuration(
-                connectedAt = vpnState.connectedAt,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-        } else {
-            Text(
-                text = when {
-                    transitional -> "Пожалуйста, подождите"
-                    selected == null -> "Добавьте сервер, чтобы начать"
-                    else -> "Нажмите, чтобы подключиться"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant
-            )
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        Card(
-            onClick = onOpenServers,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = glassContainerColor(scheme.surfaceContainerLow)
-            ),
-            border = glassBorder()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = scheme.secondaryContainer,
-                    contentColor = scheme.onSecondaryContainer
-                ) {
-                    Icon(
-                        Icons.Rounded.Dns,
-                        contentDescription = null,
-                        modifier = Modifier.padding(10.dp).size(22.dp)
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = selected?.name ?: "Сервер не выбран",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = if (selected != null) {
-                            "${selected.protocol.uppercase()} · ${selected.address}:${selected.port}"
-                        } else {
-                            "Нажмите, чтобы добавить сервер"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(
-                    Icons.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = scheme.onSurfaceVariant
-                )
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        TrafficTiles(
-            traffic = traffic,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        val error = vpnState.error
-        if (!error.isNullOrBlank()) {
-            Spacer(Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = scheme.errorContainer,
-                    contentColor = scheme.onErrorContainer
-                )
+            GlassSurface(
+                shape = RoundedCornerShape(50),
+                color = chipColor,
+                contentColor = chipContent,
+                elevation = 4.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.ErrorOutline, contentDescription = null)
-                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when (status) {
+                                    VpnStatus.CONNECTED -> Color(0xFF22C55E)
+                                    VpnStatus.CONNECTING, VpnStatus.DISCONNECTING -> Color(0xFFF59E0B)
+                                    else -> scheme.outline
+                                }
+                            )
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = when (status) {
+                            VpnStatus.CONNECTED -> "Подключено"
+                            VpnStatus.CONNECTING -> "Подключение…"
+                            VpnStatus.DISCONNECTING -> "Отключение…"
+                            else -> "Не подключено"
+                        },
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(22.dp))
+
+            GlassSurface(
+                onClick = onOpenServers,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = scheme.surfaceContainerLow,
+                contentColor = scheme.onSurface,
+                elevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(scheme.secondaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Dns,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            tint = scheme.onSecondaryContainer
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Ошибка подключения",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            text = selected?.name ?: "Сервер не выбран",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Text(error, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = if (selected != null) {
+                                "${selected.protocol.uppercase()} · ${selected.address}:${selected.port}"
+                            } else {
+                                "Нажмите, чтобы добавить сервер"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Icon(
+                        Icons.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            TrafficTiles(
+                traffic = traffic,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            val error = vpnState.error
+            if (!error.isNullOrBlank()) {
+                Spacer(Modifier.height(12.dp))
+                GlassSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = scheme.errorContainer,
+                    contentColor = scheme.onErrorContainer,
+                    elevation = 4.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.ErrorOutline, contentDescription = null)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Ошибка подключения",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(error, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "Xray core · VLESS / VMess / Trojan / Shadowsocks",
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(top = 8.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            GlassSurface(
+                shape = RoundedCornerShape(50),
+                color = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
+                elevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (connected) {
+                        Box(
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF22C55E))
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Подключено",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = scheme.onSurface
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        ConnectionDuration(
+                            connectedAt = vpnState.connectedAt,
+                            color = scheme.primary
+                        )
+                    } else {
+                        Text(
+                            text = when {
+                                transitional -> "Пожалуйста, подождите"
+                                selected == null -> "Добавьте сервер, чтобы начать"
+                                else -> "Нажмите, чтобы подключиться"
+                            },
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            val coreBrush = if (connected) {
+                Brush.linearGradient(listOf(scheme.primary, scheme.tertiary))
+            } else {
+                Brush.linearGradient(listOf(scheme.primaryContainer, scheme.surfaceContainerHighest))
+            }
+            val coreContent = if (connected) scheme.onPrimary else scheme.primary
+            val coreAlpha = if (!buttonEnabled && !transitional) 0.55f else 1f
+            GlassSurface(
+                shape = CircleShape,
+                color = if (connected) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                contentColor = if (connected) scheme.onPrimaryContainer else scheme.primary,
+                elevation = 18.dp,
+                enabled = buttonEnabled,
+                onClick = { if (connected) onDisconnect() else onConnect() }
+            ) {
+                Box(
+                    modifier = Modifier.size(124.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(94.dp)
+                            .alpha(coreAlpha)
+                            .clip(CircleShape)
+                            .background(coreBrush)
+                            .border(1.dp, Color.White.copy(alpha = 0.38f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (transitional) {
+                            CircularProgressIndicator(
+                                color = coreContent,
+                                strokeWidth = 4.dp,
+                                modifier = Modifier.size(42.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.PowerSettingsNew,
+                                contentDescription = if (connected) "Отключить" else "Подключить",
+                                modifier = Modifier.size(48.dp),
+                                tint = coreContent
+                            )
+                        }
                     }
                 }
             }
         }
-
-        Spacer(Modifier.height(18.dp))
-        Text(
-            text = "Xray core · VLESS / VMess / Trojan / Shadowsocks",
-            style = MaterialTheme.typography.labelSmall,
-            color = scheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
 private fun ConnectionDuration(
     connectedAt: Long,
+    color: Color,
     modifier: Modifier = Modifier
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -311,9 +341,9 @@ private fun ConnectionDuration(
     val duration = if (connectedAt > 0) (now - connectedAt).coerceAtLeast(0L) else 0L
     Text(
         text = Format.formatDuration(duration),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = color,
         modifier = modifier
     )
 }

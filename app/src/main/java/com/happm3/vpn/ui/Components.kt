@@ -14,8 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,13 +35,11 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
+    GlassSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
-        ),
-        border = glassBorder()
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        elevation = 4.dp
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Text(
@@ -154,13 +150,11 @@ fun EmptyState(
 
 @Composable
 fun StatTile(icon: ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
+    GlassSurface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
-        ),
-        border = glassBorder()
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        elevation = 4.dp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),

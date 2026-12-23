@@ -14,7 +14,7 @@ data class AppSettings(
     val seedColor: Int = 0xFF6750A4.toInt(),
     val themeMode: String = "system",
     val dynamicColor: Boolean = false,
-    val liquidGlass: Boolean = false,
+    val liquidGlass: Boolean = true,
     val mtu: Int = 1500,
     val selectedId: String? = null,
     val subscriptionUrl: String? = null,

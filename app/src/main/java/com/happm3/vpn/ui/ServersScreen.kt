@@ -29,8 +29,6 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -235,17 +233,13 @@ private fun ServerCard(
     onDelete: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    Card(
+    GlassSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                scheme.primaryContainer.copy(alpha = if (LocalLiquidGlass.current) 0.42f else 0.55f)
-            } else {
-                glassContainerColor(scheme.surfaceContainerLow)
-            }
-        ),
-        border = glassBorder(selected = selected)
+        shape = RoundedCornerShape(24.dp),
+        color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
+        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+        accentBorder = if (selected) scheme.primary else null,
+        elevation = 2.dp
     ) {
         Row(
             modifier = Modifier

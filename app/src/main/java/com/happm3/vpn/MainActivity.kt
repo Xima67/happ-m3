@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.net.VpnService
@@ -23,15 +24,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Home
@@ -56,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -69,17 +72,20 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.happm3.vpn.model.AppSettings
 import com.happm3.vpn.model.Profile
+import com.happm3.vpn.ui.GlassSurface
 import com.happm3.vpn.ui.HappTheme
 import com.happm3.vpn.ui.HomeScreen
 import com.happm3.vpn.ui.LiquidGlassBackdrop
 import com.happm3.vpn.ui.LocalLiquidGlass
 import com.happm3.vpn.ui.ServersScreen
 import com.happm3.vpn.ui.SettingsScreen
+import com.happm3.vpn.util.createGlassBackground
 import com.happm3.vpn.vpn.HappVpnService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : ComponentActivity() {
 
@@ -109,13 +115,41 @@ class MainActivity : ComponentActivity() {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val hasBackground by viewModel.hasCustomBackground.collectAsStateWithLifecycle()
             val backgroundRevision by viewModel.backgroundRevision.collectAsStateWithLifecycle()
-            val background by produceState<ImageBitmap?>(initialValue = null, hasBackground, backgroundRevision) {
+            val glass = settings.liquidGlass
+            val background by produceState<ImageBitmap?>(initialValue = null, hasBackground, backgroundRevision, glass) {
                 value = if (!hasBackground) {
                     null
                 } else {
                     withContext(Dispatchers.IO) {
-                        val file = File(filesDir, "app_background.jpg")
-                        if (!file.exists()) null else BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+                        val original = File(filesDir, "app_background.jpg")
+                        val glassFile = File(filesDir, "app_background_glass.jpg")
+                        val bitmap = if (glass) {
+                            if (!glassFile.exists() && original.exists()) {
+                                val source = BitmapFactory.decodeFile(original.absolutePath)
+                                if (source != null) {
+                                    val blurred = createGlassBackground(source)
+                                    source.recycle()
+                                    try {
+                                        FileOutputStream(glassFile).use { out ->
+                                            blurred.compress(Bitmap.CompressFormat.JPEG, 86, out)
+                                        }
+                                    } catch (_: Throwable) {
+                                    }
+                                    blurred
+                                } else {
+                                    null
+                                }
+                            } else if (glassFile.exists()) {
+                                BitmapFactory.decodeFile(glassFile.absolutePath)
+                            } else {
+                                null
+                            }
+                        } else if (original.exists()) {
+                            BitmapFactory.decodeFile(original.absolutePath)
+                        } else {
+                            null
+                        }
+                        bitmap?.asImageBitmap()
                     }
                 }
             }
@@ -130,20 +164,14 @@ class MainActivity : ComponentActivity() {
                         .background(MaterialTheme.colorScheme.background)
                 ) {
                     val photo = background
-                    val glass = settings.liquidGlass
                     if (glass && photo == null) {
                         LiquidGlassBackdrop(Modifier.fillMaxSize())
                     }
                     if (photo != null) {
-                        val photoModifier = if (glass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Modifier.fillMaxSize().blur(26.dp)
-                        } else {
-                            Modifier.fillMaxSize()
-                        }
                         Image(
                             bitmap = photo,
                             contentDescription = null,
-                            modifier = photoModifier,
+                            modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
                         val scheme = MaterialTheme.colorScheme
@@ -271,12 +299,7 @@ private fun AppRoot(
         scope.launch { pagerState.animateScrollToPage(page) }
     }
     val glass = LocalLiquidGlass.current
-    val navigationBarAlpha = when {
-        glass && hasPhotoBackground -> 0.58f
-        glass -> 0.72f
-        hasPhotoBackground -> 0.86f
-        else -> 1f
-    }
+    val navigationBarAlpha = if (hasPhotoBackground) 0.86f else 1f
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { message ->
@@ -297,29 +320,44 @@ private fun AppRoot(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
-                    alpha = navigationBarAlpha
-                )
-            ) {
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 0,
-                    onClick = { navigateTo(0) },
-                    icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
-                    label = { Text("Главная") }
-                )
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 1,
-                    onClick = { navigateTo(1) },
-                    icon = { Icon(Icons.Rounded.Dns, contentDescription = null) },
-                    label = { Text("Серверы") }
-                )
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 2,
-                    onClick = { navigateTo(2) },
-                    icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                    label = { Text("Настройки") }
-                )
+            if (glass) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(30.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        elevation = 14.dp
+                    ) {
+                        NavigationBar(
+                            containerColor = Color.Transparent,
+                            tonalElevation = 0.dp,
+                            windowInsets = WindowInsets(0),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            AppNavigationItems(
+                                currentPage = pagerState.currentPage,
+                                onNavigate = ::navigateTo
+                            )
+                        }
+                    }
+                }
+            } else {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
+                        alpha = navigationBarAlpha
+                    )
+                ) {
+                    AppNavigationItems(
+                        currentPage = pagerState.currentPage,
+                        onNavigate = ::navigateTo
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -364,6 +402,31 @@ private fun AppRoot(
     }
 
     UpdateDialogs(viewModel = viewModel)
+}
+
+@Composable
+private fun RowScope.AppNavigationItems(
+    currentPage: Int,
+    onNavigate: (Int) -> Unit
+) {
+    NavigationBarItem(
+        selected = currentPage == 0,
+        onClick = { onNavigate(0) },
+        icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
+        label = { Text("Главная") }
+    )
+    NavigationBarItem(
+        selected = currentPage == 1,
+        onClick = { onNavigate(1) },
+        icon = { Icon(Icons.Rounded.Dns, contentDescription = null) },
+        label = { Text("Серверы") }
+    )
+    NavigationBarItem(
+        selected = currentPage == 2,
+        onClick = { onNavigate(2) },
+        icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+        label = { Text("Настройки") }
+    )
 }
 
 @Composable

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.happm3.vpn.model.AppSettings
 import kotlin.math.abs
@@ -138,35 +136,29 @@ fun seedScheme(seedColor: Int, dark: Boolean): ColorScheme {
     }
 }
 
-val LocalLiquidGlass = staticCompositionLocalOf { false }
-
-@Composable
-fun glassContainerColor(base: Color, alpha: Float = 0.58f): Color =
-    if (LocalLiquidGlass.current) base.copy(alpha = alpha) else base
-
-@Composable
-fun glassBorder(selected: Boolean = false): BorderStroke? {
-    if (selected) return BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-    if (!LocalLiquidGlass.current) return null
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.20f else 0.62f))
-}
+val LocalLiquidGlass = staticCompositionLocalOf { true }
 
 @Composable
 fun LiquidGlassBackdrop(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
     val base = Brush.linearGradient(
-        listOf(scheme.background, if (dark) scheme.surfaceContainerLow else scheme.surfaceContainer)
+        colors = listOf(
+            scheme.background,
+            if (dark) scheme.surfaceContainerLow else scheme.surfaceContainer
+        ),
+        start = Offset.Zero,
+        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
     )
     Canvas(modifier.fillMaxSize()) {
         drawRect(brush = base)
-        val radius = max(size.width, size.height) * 0.62f
-        val primaryCenter = Offset(size.width * 0.12f, size.height * 0.16f)
+        val maxDim = max(size.width, size.height)
+        val radius = maxDim * 0.64f
+        val primaryCenter = Offset(size.width * 0.10f, size.height * 0.14f)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    scheme.primary.copy(alpha = if (dark) 0.42f else 0.32f),
+                    scheme.primary.copy(alpha = if (dark) 0.50f else 0.38f),
                     Color.Transparent
                 ),
                 center = primaryCenter,
@@ -175,31 +167,44 @@ fun LiquidGlassBackdrop(modifier: Modifier = Modifier) {
             radius = radius,
             center = primaryCenter
         )
-        val tertiaryCenter = Offset(size.width * 0.92f, size.height * 0.82f)
+        val tertiaryCenter = Offset(size.width * 0.94f, size.height * 0.80f)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    scheme.tertiary.copy(alpha = if (dark) 0.34f else 0.24f),
+                    scheme.tertiary.copy(alpha = if (dark) 0.42f else 0.30f),
                     Color.Transparent
                 ),
                 center = tertiaryCenter,
-                radius = radius * 0.9f
+                radius = radius * 0.92f
             ),
-            radius = radius * 0.9f,
+            radius = radius * 0.92f,
             center = tertiaryCenter
         )
-        val secondaryCenter = Offset(size.width * 0.85f, size.height * 0.18f)
+        val secondaryCenter = Offset(size.width * 0.88f, size.height * 0.16f)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    scheme.secondary.copy(alpha = if (dark) 0.24f else 0.18f),
+                    scheme.secondary.copy(alpha = if (dark) 0.30f else 0.24f),
                     Color.Transparent
                 ),
                 center = secondaryCenter,
-                radius = radius * 0.72f
+                radius = radius * 0.74f
             ),
-            radius = radius * 0.72f,
+            radius = radius * 0.74f,
             center = secondaryCenter
+        )
+        val glowCenter = Offset(size.width * 0.22f, size.height * 0.90f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    scheme.primaryContainer.copy(alpha = if (dark) 0.32f else 0.28f),
+                    Color.Transparent
+                ),
+                center = glowCenter,
+                radius = radius * 0.68f
+            ),
+            radius = radius * 0.68f,
+            center = glowCenter
         )
     }
 }

@@ -17,6 +17,7 @@ import com.happm3.vpn.model.Profile
 import com.happm3.vpn.update.UpdateManifest
 import com.happm3.vpn.update.UpdateManifestParser
 import com.happm3.vpn.update.UpdateUiState
+import com.happm3.vpn.util.createGlassBackground
 import com.happm3.vpn.vpn.TrafficStats
 import com.happm3.vpn.vpn.VpnState
 import com.happm3.vpn.vpn.VpnUiState
@@ -91,6 +92,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val backgroundFile: File
         get() = File(app.filesDir, BACKGROUND_FILE)
+
+    private val glassBackgroundFile: File
+        get() = File(app.filesDir, GLASS_BACKGROUND_FILE)
 
     init {
         val loadedProfiles = Prefs.loadProfiles(app)
@@ -320,20 +324,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setBackgroundFromUri(uri: Uri) {
         viewModelScope.launch {
             val imported = withContext(Dispatchers.IO) {
+                val bitmap = try {
+                    decodeBackground(uri)
+                } catch (_: Throwable) {
+                    null
+                } ?: return@withContext false
                 try {
-                    val bitmap = decodeBackground(uri) ?: return@withContext false
                     val tmp = File(app.filesDir, "app_background.tmp")
                     FileOutputStream(tmp).use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out) }
-                    bitmap.recycle()
                     val dest = backgroundFile
                     if (dest.exists()) dest.delete()
                     if (!tmp.renameTo(dest)) {
                         tmp.copyTo(dest, overwrite = true)
                         tmp.delete()
                     }
+                    val glassTmp = File(app.filesDir, "app_background_glass.tmp")
+                    try {
+                        val blurred = createGlassBackground(bitmap)
+                        try {
+                            FileOutputStream(glassTmp).use { out -> blurred.compress(Bitmap.CompressFormat.JPEG, 86, out) }
+                            val glassDest = glassBackgroundFile
+                            if (glassDest.exists()) glassDest.delete()
+                            if (!glassTmp.renameTo(glassDest)) {
+                                glassTmp.copyTo(glassDest, overwrite = true)
+                                glassTmp.delete()
+                            }
+                        } finally {
+                            blurred.recycle()
+                        }
+                    } catch (_: Throwable) {
+                        glassTmp.delete()
+                        glassBackgroundFile.delete()
+                    }
                     true
                 } catch (_: Throwable) {
                     false
+                } finally {
+                    bitmap.recycle()
                 }
             }
             if (imported) {
@@ -348,7 +375,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearCustomBackground() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { backgroundFile.delete() }
+            withContext(Dispatchers.IO) {
+                backgroundFile.delete()
+                glassBackgroundFile.delete()
+            }
             _hasCustomBackground.value = false
             _backgroundRevision.value += 1
             emit("Фон приложения убран")
@@ -635,6 +665,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private const val AUTO_CHECK_THROTTLE_MS = 60_000L
         private const val SUBSCRIPTION_REFRESH_THROTTLE_MS = 5 * 60_000L
         private const val BACKGROUND_FILE = "app_background.jpg"
+        private const val GLASS_BACKGROUND_FILE = "app_background_glass.jpg"
         private const val MAX_BACKGROUND_DIM = 1600
         const val PING_PENDING = -2L
     }

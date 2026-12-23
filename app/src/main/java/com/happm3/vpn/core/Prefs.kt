@@ -52,11 +52,12 @@ object Prefs {
         val raw = prefs(context).getString(KEY_SETTINGS, null) ?: return AppSettings()
         return try {
             val o = JSONObject(raw)
-            AppSettings(
+            val migratedGlass = o.optBoolean("glassV2", false)
+            val settings = AppSettings(
                 seedColor = o.optInt("seedColor", 0xFF6750A4.toInt()),
                 themeMode = o.optString("themeMode", "system"),
                 dynamicColor = o.optBoolean("dynamicColor", false),
-                liquidGlass = o.optBoolean("liquidGlass", false),
+                liquidGlass = if (migratedGlass) o.optBoolean("liquidGlass", true) else true,
                 mtu = o.optInt("mtu", 1500),
                 selectedId = if (o.isNull("selectedId")) null else o.optString("selectedId").ifEmpty { null },
                 subscriptionUrl = if (o.isNull("subscriptionUrl")) null else o.optString("subscriptionUrl").ifEmpty { null },
@@ -68,6 +69,8 @@ object Prefs {
                 },
                 autoCheckUpdates = o.optBoolean("autoCheckUpdates", true)
             )
+            if (!migratedGlass) saveSettings(context, settings)
+            settings
         } catch (e: Exception) {
             AppSettings()
         }
@@ -79,6 +82,7 @@ object Prefs {
             put("themeMode", s.themeMode)
             put("dynamicColor", s.dynamicColor)
             put("liquidGlass", s.liquidGlass)
+            put("glassV2", true)
             put("mtu", s.mtu)
             put("selectedId", s.selectedId ?: JSONObject.NULL)
             put("subscriptionUrl", s.subscriptionUrl ?: JSONObject.NULL)
