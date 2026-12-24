@@ -97,4 +97,4 @@ powershell -ExecutionPolicy Bypass -File tools/publish-release.ps1 -Version 1.2.
 
 - Бинарные зависимости и готовые сборки (APK, EXE, установщик) в репозиторий не включены.
 - Проект использует сторонние компоненты Xray-core, libv2ray и Wintun; при распространении соблюдайте их лицензии.
- https://s.wistfalls.cc/6sfF716xxUvfBEaZ?device=3K1AdauY30slvrmsZzRsCBzQxbl-V2psiCkW-wRfQ2k 
+  
