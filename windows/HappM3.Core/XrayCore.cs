@@ -23,7 +23,7 @@ public sealed class XrayCore
 
     public event Action<int>? UnexpectedExit;
 
-    public string XrayPath => Path.Combine(_coreDir, "xray.exe");
+    public string XrayPath => Path.Combine(_coreDir, OperatingSystem.IsWindows() ? "xray.exe" : "xray");
 
     public bool IsRunning => _process is { HasExited: false };
 

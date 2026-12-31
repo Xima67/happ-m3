@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Happ M3
+Comment=VPN-клиент на базе ядра Xray
+Exec=happm3 %U
+Icon=happm3
+Terminal=false
+Categories=Network;Utility;
+StartupWMClass=HappM3

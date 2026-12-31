@@ -31,6 +31,17 @@ windows/HappM3.exe
 *.pdb
 *.user
 
+# Linux build outputs and binary assets (add manually before building)
+linux/**/bin/
+linux/**/obj/
+linux/HappM3.Linux/publish/
+linux/bundle/
+linux/HappM3.Linux/Assets/xray
+linux/HappM3.Linux/Assets/geoip.dat
+linux/HappM3.Linux/Assets/geosite.dat
+HappM3-Linux-x64.tar.gz
+HappM3-Linux-x64.tar.gz.tar
+
 # OS / editors
 Thumbs.db
 Desktop.ini

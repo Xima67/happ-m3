@@ -1,0 +1,235 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:HappM3.Linux.Controls"
+        x:Class="HappM3.Linux.Views.MainWindow"
+        Title="Happ M3"
+        Icon="/Assets/happm3.png"
+        Width="1120"
+        Height="760"
+        MinWidth="960"
+        MinHeight="640"
+        Background="{Binding BackgroundBrush}">
+  <Grid>
+    <controls:SnowfallControl IsDark="{Binding IsDark}"/>
+
+    <Grid ColumnDefinitions="250,*">
+      <Border Grid.Column="0" Background="{Binding SidebarBrush}">
+        <DockPanel Margin="18,22">
+          <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="4,0,0,18">
+              <Border Width="40" Height="40" CornerRadius="13" Background="{Binding PrimaryBrush}">
+                <TextBlock Text="H" FontSize="20" FontWeight="Bold" Foreground="{Binding OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <StackPanel VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="Happ M3" FontSize="20" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                <TextBlock Text="Linux · Xray" FontSize="11" Foreground="{Binding OnSurfaceVariantBrush}"/>
+              </StackPanel>
+            </StackPanel>
+
+            <Button x:Name="NavHome" Click="OnNavHome" Content="Главная" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,12" CornerRadius="12" BorderThickness="0" FontSize="14" Background="Transparent"/>
+            <Button x:Name="NavServers" Click="OnNavServers" Content="Серверы" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,12" CornerRadius="12" BorderThickness="0" FontSize="14" Background="Transparent"/>
+            <Button x:Name="NavSettings" Click="OnNavSettings" Content="Настройки" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,12" CornerRadius="12" BorderThickness="0" FontSize="14" Background="Transparent"/>
+          </StackPanel>
+
+          <Border DockPanel.Dock="Bottom" Background="{Binding CardBrush}" CornerRadius="16" Padding="14">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Width="9" Height="9" CornerRadius="5" Background="{Binding StatusBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding StatusText}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}" VerticalAlignment="Center"/>
+              </StackPanel>
+              <TextBlock Text="{Binding SelectedName}" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}" TextWrapping="Wrap"/>
+              <TextBlock Text="{Binding AppVersionText}" FontSize="11" Foreground="{Binding OnSurfaceVariantBrush}"/>
+            </StackPanel>
+          </Border>
+        </DockPanel>
+      </Border>
+
+      <Grid Grid.Column="1">
+        <ScrollViewer x:Name="HomeView" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="18" MaxWidth="760" HorizontalAlignment="Center" Margin="28,24">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Главная" FontSize="28" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+              <TextBlock Text="Happ M3 — VPN-клиент на ядре Xray" FontSize="13" Foreground="{Binding OnSurfaceVariantBrush}"/>
+            </StackPanel>
+
+            <Border Background="{Binding CardBrush}" CornerRadius="24" Padding="24">
+              <StackPanel Spacing="16" HorizontalAlignment="Center">
+                <Button x:Name="PowerButton" Click="OnPowerClick" Width="176" Height="176" CornerRadius="88" Background="{Binding PowerBackgroundBrush}" BorderThickness="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding CanToggle}">
+                  <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding PowerLabel}" FontSize="19" FontWeight="SemiBold" Foreground="{Binding PowerForegroundBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{Binding PowerForegroundBrush}" Opacity="0.85" HorizontalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+                <TextBlock Text="{Binding DurationText}" FontSize="34" FontWeight="Light" Foreground="{Binding OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                <Border Background="{Binding CardHighBrush}" CornerRadius="14" Padding="16,10">
+                  <StackPanel Spacing="2" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding SelectedName}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"/>
+                    <TextBlock Text="{Binding SelectedDetail}" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+              <Border Grid.Column="0" Background="{Binding CardBrush}" CornerRadius="18" Padding="18">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Загрузка" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                  <TextBlock Text="{Binding TrafficDownText}" FontSize="22" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Background="{Binding CardBrush}" CornerRadius="18" Padding="18">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Отдача" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                  <TextBlock Text="{Binding TrafficUpText}" FontSize="22" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <Border Background="{Binding CardBrush}" CornerRadius="18" Padding="18">
+              <TextBlock Text="{Binding ModeDescription}" FontSize="13" Foreground="{Binding OnSurfaceVariantBrush}" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border IsVisible="{Binding HasError}" Background="{Binding ErrorContainerBrush}" CornerRadius="16" Padding="16">
+              <TextBlock Text="{Binding ErrorText}" FontSize="13" Foreground="{Binding OnErrorContainerBrush}" TextWrapping="Wrap"/>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="ServersView" IsVisible="False" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Center" Margin="28,24">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Серверы" FontSize="28" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+              <TextBlock Text="{Binding ProfilesCountText}" FontSize="13" Foreground="{Binding OnSurfaceVariantBrush}"/>
+            </StackPanel>
+
+            <Border Background="{Binding CardBrush}" CornerRadius="18" Padding="18">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Добавить сервер" FontSize="16" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                <TextBox x:Name="ImportBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" Watermark="vless://…   vmess://…   trojan://…   ss://…   или https://… (подписка)" Background="{Binding InputBrush}" Foreground="{Binding OnSurfaceBrush}" BorderBrush="{Binding OutlineVariantBrush}" CornerRadius="12" Padding="12,10"/>
+                <Grid ColumnDefinitions="Auto,*">
+                  <Button Grid.Column="0" Click="OnImportClick" Content="Добавить" Background="{Binding PrimaryBrush}" Foreground="{Binding OnPrimaryBrush}" CornerRadius="12" Padding="18,10" FontWeight="SemiBold" BorderThickness="0"/>
+                  <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding LastImportError}" IsVisible="{Binding HasImportError}" Foreground="{Binding ErrorBrush}" FontSize="12" TextWrapping="Wrap"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{Binding CardBrush}" CornerRadius="18" Padding="18">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Подписка" FontSize="16" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                <TextBox Text="{Binding SubscriptionUrlText, Mode=TwoWay}" Watermark="https://example.com/subscription" Background="{Binding InputBrush}" Foreground="{Binding OnSurfaceBrush}" BorderBrush="{Binding OutlineVariantBrush}" CornerRadius="12" Padding="12,10"/>
+                <Button Click="OnRefreshSubClick" Content="Обновить подписку" Background="{Binding PrimaryBrush}" Foreground="{Binding OnPrimaryBrush}" CornerRadius="12" Padding="18,10" FontWeight="SemiBold" BorderThickness="0" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Button Grid.Column="0" Click="OnPingAllClick" Content="Проверить все" Background="{Binding CardHighBrush}" Foreground="{Binding OnSurfaceBrush}" CornerRadius="12" Padding="16,10" BorderThickness="0"/>
+              <CheckBox Grid.Column="2" IsChecked="{Binding SortByPing, Mode=TwoWay}" Content="Сортировать по пингу" Foreground="{Binding OnSurfaceBrush}" VerticalAlignment="Center"/>
+            </Grid>
+
+            <Border IsVisible="{Binding IsEmpty}" Background="{Binding CardBrush}" CornerRadius="18" Padding="22">
+              <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <TextBlock Text="Серверов пока нет" FontSize="16" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                <TextBlock Text="Вставьте ссылку vless://, vmess://, trojan:// или ss:// в поле выше и нажмите «Добавить»." FontSize="13" Foreground="{Binding OnSurfaceVariantBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+              </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Profiles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{Binding CardBackground}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1.5" CornerRadius="16" Padding="8,6" Margin="0,0,0,10">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                      <Button Grid.Column="0" Click="OnSelectProfileClick" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8" CornerRadius="10">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding NameBrush}" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{Binding SubtitleBrush}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="1" Click="OnPingProfileClick" ToolTip.Tip="Проверить задержку" Background="{Binding PingBackground}" Foreground="{Binding PingForeground}" BorderThickness="0" CornerRadius="10" Padding="12,6" MinWidth="96" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PingText}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding PingForeground}" HorizontalAlignment="Center"/>
+                      </Button>
+                      <Button Grid.Column="2" Click="OnDeleteProfileClick" ToolTip.Tip="Удалить" Content="×" Background="Transparent" Foreground="{Binding SubtitleBrush}" BorderThickness="0" CornerRadius="10" Padding="10,4" FontSize="18" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="SettingsView" IsVisible="False" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Center" Margin="28,24">
+            <TextBlock Text="Настройки" FontSize="28" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+
+            <Border Background="{Binding CardBrush}" CornerRadius="18" Padding="20">
+              <StackPanel Spacing="14">
+                <TextBlock Text="Оформление" FontSize="16" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                <TextBlock Text="Тема" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                <StackPanel Orientation="Horizontal" Spacing="18">
+                  <RadioButton GroupName="theme" Content="Системная" IsChecked="{Binding ThemeIsSystem, Mode=TwoWay}" Foreground="{Binding OnSurfaceBrush}"/>
+                  <RadioButton GroupName="theme" Content="Светлая" IsChecked="{Binding ThemeIsLight, Mode=TwoWay}" Foreground="{Binding OnSurfaceBrush}"/>
+                  <RadioButton GroupName="theme" Content="Тёмная" IsChecked="{Binding ThemeIsDark, Mode=TwoWay}" Foreground="{Binding OnSurfaceBrush}"/>
+                </StackPanel>
+                <TextBlock Text="Цвет акцента" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                <ItemsControl ItemsSource="{Binding SeedSwatches}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Click="OnSeedClick" ToolTip.Tip="{Binding Name}" Width="42" Height="42" Margin="0,0,10,6" Padding="0" CornerRadius="21" Background="{Binding Brush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="3" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                        <TextBlock Text="✓" Foreground="White" FontSize="16" FontWeight="Bold" IsVisible="{Binding IsSelected}"/>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{Binding CardBrush}" CornerRadius="18" Padding="20">
+              <StackPanel Spacing="14">
+                <TextBlock Text="Подключение" FontSize="16" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                <StackPanel Orientation="Horizontal" Spacing="18">
+                  <RadioButton GroupName="mode" Content="TUN (VPN)" IsChecked="{Binding ModeIsTun, Mode=TwoWay}" Foreground="{Binding OnSurfaceBrush}"/>
+                  <RadioButton GroupName="mode" Content="Локальный прокси" IsChecked="{Binding ModeIsProxy, Mode=TwoWay}" Foreground="{Binding OnSurfaceBrush}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding ModeDescription}" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}" TextWrapping="Wrap"/>
+                <Border IsVisible="{Binding TunHintVisible}" Background="{Binding ErrorContainerBrush}" CornerRadius="12" Padding="12">
+                  <TextBlock Text="{Binding TunHint}" FontSize="12" Foreground="{Binding OnErrorContainerBrush}" TextWrapping="Wrap"/>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Text="MTU" FontSize="13" Foreground="{Binding OnSurfaceBrush}" VerticalAlignment="Center"/>
+                  <TextBox Text="{Binding MtuText, Mode=TwoWay}" Width="110" Background="{Binding InputBrush}" Foreground="{Binding OnSurfaceBrush}" BorderBrush="{Binding OutlineVariantBrush}" CornerRadius="10" Padding="10,8"/>
+                  <Button Click="OnApplyMtuClick" Content="Применить" Background="{Binding PrimaryBrush}" Foreground="{Binding OnPrimaryBrush}" CornerRadius="10" Padding="16,8" FontWeight="SemiBold" BorderThickness="0"/>
+                </StackPanel>
+                <TextBlock Text="MTU применяется при следующем подключении в режиме TUN (576–9000)." FontSize="11" Foreground="{Binding OnSurfaceVariantBrush}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{Binding CardBrush}" CornerRadius="18" Padding="20">
+              <StackPanel Spacing="10">
+                <TextBlock Text="О приложении" FontSize="16" FontWeight="SemiBold" Foreground="{Binding OnSurfaceBrush}"/>
+                <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Версия" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AppVersionText}" FontSize="12" Foreground="{Binding OnSurfaceBrush}"/>
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Ядро Xray" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CoreVersionText}" FontSize="12" Foreground="{Binding OnSurfaceBrush}"/>
+                  <TextBlock Grid.Row="2" Grid.Column="0" Text="Папка ядра" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CoreDirText}" FontSize="12" Foreground="{Binding OnSurfaceBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Row="3" Grid.Column="0" Text="Данные" FontSize="12" Foreground="{Binding OnSurfaceVariantBrush}"/>
+                  <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding DataDirText}" FontSize="12" Foreground="{Binding OnSurfaceBrush}" TextWrapping="Wrap"/>
+                </Grid>
+                <TextBlock Text="Обновления для Linux выходят на GitHub: github.com/Xima67/happ-m3/releases" FontSize="11" Foreground="{Binding OnSurfaceVariantBrush}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <Border x:Name="ToastBorder" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Background="{Binding OnSurfaceBrush}" CornerRadius="14" Padding="18,10" IsVisible="False">
+      <TextBlock x:Name="ToastText" Foreground="{Binding BackgroundBrush}" FontSize="13" TextWrapping="Wrap" MaxWidth="640"/>
+    </Border>
+  </Grid>
+</Window>

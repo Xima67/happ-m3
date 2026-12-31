@@ -118,25 +118,27 @@ public static class XrayConfig
         string proxyOutboundJson,
         int mtu,
         int apiPort,
-        string tunName = DefaultTunName)
+        string tunName = DefaultTunName,
+        bool linux = false)
     {
         var clampedMtu = Math.Clamp(mtu, 576, 9000);
+        var tunSettings = new JsonObject
+        {
+            ["name"] = tunName,
+            ["desc"] = "Happ M3",
+            ["mtu"] = clampedMtu,
+            ["userLevel"] = 8,
+            ["gateway"] = linux ? Arr("10.250.0.1/30", "fd00:250::1/126") : Arr("10.250.0.1/30"),
+            ["dns"] = Arr("1.1.1.1", "8.8.8.8"),
+            ["autoSystemRoutingTable"] = linux ? Arr("0.0.0.0/0", "::/0") : Arr("0.0.0.0/0"),
+            ["autoOutboundsInterface"] = "auto"
+        };
+        if (!linux) tunSettings["autoSystemWfpBlockLeak"] = Arr("dns", "misconfigtun");
         var tunInbound = new JsonObject
         {
             ["tag"] = TunTag,
             ["protocol"] = "tun",
-            ["settings"] = new JsonObject
-            {
-                ["name"] = tunName,
-                ["desc"] = "Happ M3",
-                ["mtu"] = clampedMtu,
-                ["userLevel"] = 8,
-                ["gateway"] = Arr("10.250.0.1/30"),
-                ["dns"] = Arr("1.1.1.1", "8.8.8.8"),
-                ["autoSystemRoutingTable"] = Arr("0.0.0.0/0"),
-                ["autoOutboundsInterface"] = "auto",
-                ["autoSystemWfpBlockLeak"] = Arr("dns", "misconfigtun")
-            },
+            ["settings"] = tunSettings,
             ["sniffing"] = new JsonObject
             {
                 ["enabled"] = true,

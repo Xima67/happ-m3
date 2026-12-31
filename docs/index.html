@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Happ M3 — VPN-клиент в стиле Material 3</title>
-  <meta name="description" content="Happ M3 — открытый VPN-клиент для Android и Windows на базе ядра Xray: VLESS, VMess, Trojan, Shadowsocks, подписки, сортировка по пингу и OTA-обновления.">
+  <meta name="description" content="Happ M3 — открытый VPN-клиент для Android, Windows и Linux на базе ядра Xray: VLESS, VMess, Trojan, Shadowsocks, подписки, сортировка по пингу, снег на фоне и OTA-обновления.">
   <style>
     :root {
       --bg: #071320;
@@ -103,15 +103,16 @@
       </div>
       <div>
         <h1>Happ M3</h1>
-        <p class="subtitle">VPN-клиент в стиле Material 3 для Android и Windows на базе ядра Xray</p>
+        <p class="subtitle">VPN-клиент в стиле Material 3 для Android, Windows и Linux на базе ядра Xray</p>
       </div>
     </header>
 
     <section class="hero">
-      <p>Открытый исходный код, протоколы VLESS (включая Reality), VMess, Trojan и Shadowsocks, подписки, проверка пинга и OTA-обновления.</p>
+      <p>Открытый исходный код, протоколы VLESS (включая Reality), VMess, Trojan и Shadowsocks, подписки, проверка пинга, OTA-обновления и падающий снег на фоне. В версии 1.6.0 добавлен клиент для Linux (TUN и локальный прокси) и пакет для Arch Linux.</p>
       <div class="actions">
         <a class="btn" data-download="apk" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3.apk">Скачать APK для Android</a>
         <a class="btn secondary" data-download="setup" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3-Setup.exe">Скачать для Windows</a>
+        <a class="btn secondary" data-download="linux" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3-Linux-x64.tar.gz">Скачать для Linux (x86_64)</a>
         <a class="btn secondary" data-release href="https://github.com/Xima67/happ-m3/releases/latest">Релизы на GitHub</a>
       </div>
     </section>
@@ -119,20 +120,26 @@
     <div class="grid">
       <article class="card">
         <h2>Android</h2>
-        <p class="meta" id="android-meta">Версия 1.4.1 · Android 8.0+ · release-сборка</p>
-        <p>Плавные свайпы между вкладками, жидкое стекло, свой фон, сортировка по имени или пингу, автообновление подписки и фиолетовая иконка с белой H, как в Windows.</p>
+        <p class="meta" id="android-meta">Версия 1.6.0 · Android 8.0+ · release-сборка</p>
+        <p>Плавные свайпы между вкладками, жидкое стекло, свой фон, падающий снег, сортировка по имени или пингу, автообновление подписки и фиолетовая иконка с белой H, как в Windows.</p>
         <a data-download="apk" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3.apk">HappM3.apk</a>
       </article>
       <article class="card">
         <h2>Windows</h2>
-        <p class="meta" id="windows-meta">Версия 1.4.1 · Windows 10/11 x64 · установщик</p>
-        <p>WPF-клиент с ядром Xray, системным прокси, сортировкой серверов, автообновлением подписки при запуске, установщиком и автообновлением. Пользовательские данные хранятся в профиле пользователя.</p>
+        <p class="meta" id="windows-meta">Версия 1.6.0 · Windows 10/11 x64 · установщик</p>
+        <p>WPF-клиент с ядром Xray, системным прокси, падающим снегом на фоне, сортировкой серверов, автообновлением подписки при запуске, установщиком и автообновлением. Пользовательские данные хранятся в профиле пользователя.</p>
         <a data-download="setup" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3-Setup.exe">HappM3-Setup.exe</a>
+      </article>
+      <article class="card">
+        <h2>Linux</h2>
+        <p class="meta" id="linux-meta">Версия 1.6.0 · x86_64 · TUN и локальный прокси</p>
+        <p>Клиент на Avalonia с общим ядром HappM3.Core: режим TUN для всего трафика системы (IPv4 и IPv6), локальный прокси SOCKS5/HTTP, подписки, пинг, темы и падающий снег. Для Arch Linux прилагается PKGBUILD с автоматической настройкой capabilities для TUN.</p>
+        <a data-download="linux" href="https://github.com/Xima67/happ-m3/releases/latest/download/HappM3-Linux-x64.tar.gz">HappM3-Linux-x64.tar.gz</a> · <a href="https://github.com/Xima67/happ-m3/releases/latest/download/PKGBUILD">PKGBUILD</a>
       </article>
       <article class="card">
         <h2>Обновления</h2>
         <p class="meta">Манифесты OTA для Android и Windows</p>
-        <p>Приложение само проверяет манифест, скачивает обновление и сверяет SHA-256. Android запускает системный установщик, Windows — тихую установку с перезапуском.</p>
+        <p>Приложение само проверяет манифест, скачивает обновление и сверяет SHA-256. Android запускает системный установщик, Windows — тихую установку с перезапуском. Linux-версия обновляется через релизы GitHub или пакетный менеджер.</p>
         <a href="update.json">update.json</a> · <a href="windows-update.json">windows-update.json</a>
       </article>
     </div>
@@ -142,6 +149,8 @@
       <li><strong>Подписки</strong>base64-список или список ссылок</li>
       <li><strong>Плавные вкладки</strong>свайпы между «Главной», «Серверами» и «Настройками» на Android</li>
       <li><strong>Пинг</strong>проверка задержки и сортировка по имени или пингу на всех платформах</li>
+      <li><strong>Падающий снег</strong>анимированный фон на Android, Windows и Linux, подстраивается под тему</li>
+      <li><strong>Linux и TUN</strong>Avalonia-клиент, TUN (IPv4/IPv6) или SOCKS5/HTTP прокси, пакет Arch Linux</li>
       <li><strong>Жидкое стекло</strong>полупрозрачные карточки и размытие фона на Android</li>
       <li><strong>Автообновление подписок</strong>серверы обновляются при входе в приложение</li>
       <li><strong>Material 3</strong>тёмная и светлая темы, акцентные цвета</li>
@@ -152,7 +161,7 @@
 
     <footer>
       Проект на GitHub: <a href="https://github.com/Xima67/happ-m3">Xima67/happ-m3</a>.
-      Используются сторонние компоненты Xray-core, libv2ray и Wintun.
+      Используются сторонние компоненты Xray-core, libv2ray, Wintun и Avalonia.
     </footer>
   </div>
   <script>

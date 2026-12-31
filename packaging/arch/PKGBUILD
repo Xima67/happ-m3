@@ -1,0 +1,29 @@
+# Maintainer: Xima67 <xima14886@gmail.com>
+pkgname=happm3-bin
+pkgver=1.6.0
+pkgrel=1
+pkgdesc="Happ M3 — VPN-клиент на базе ядра Xray (Material 3, TUN и локальный прокси)"
+arch=('x86_64')
+url="https://github.com/Xima67/happ-m3"
+license=('custom')
+depends=('glibc' 'fontconfig' 'freetype2' 'harfbuzz' 'icu' 'zlib' 'dbus' 'libcap'
+         'libx11' 'libxcb' 'libxext' 'libxrender' 'libxi' 'libxrandr' 'libxcursor' 'libxfixes'
+         'libxkbcommon' 'libegl' 'libgl')
+provides=('happm3')
+conflicts=('happm3')
+options=('!strip' '!debug')
+source=("https://github.com/Xima67/happ-m3/releases/download/v${pkgver}/HappM3-Linux-x64.tar.gz")
+sha256sums=('b85ce8709ba0e7c0fe7cf3f891197549543555d0593a3092989f7c1e664c1a5a')
+package() {
+  local _dir="$srcdir/HappM3-Linux-x64"
+  install -d "$pkgdir/opt/happm3/core"
+  install -Dm755 "$_dir/HappM3" "$pkgdir/opt/happm3/HappM3"
+  install -Dm755 "$_dir/core/xray" "$pkgdir/opt/happm3/core/xray"
+  install -Dm644 "$_dir/core/geoip.dat" "$pkgdir/opt/happm3/core/geoip.dat"
+  install -Dm644 "$_dir/core/geosite.dat" "$pkgdir/opt/happm3/core/geosite.dat"
+  install -Dm644 "$_dir/happm3.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/happm3.png"
+  install -Dm644 "$_dir/happm3.desktop" "$pkgdir/usr/share/applications/happm3.desktop"
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/happm3/HappM3 "$pkgdir/usr/bin/happm3"
+  setcap cap_net_admin,cap_net_raw+ep "$pkgdir/opt/happm3/core/xray"
+}

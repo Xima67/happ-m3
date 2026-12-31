@@ -1,15 +1,17 @@
 # Happ M3
 https://t.me/happm3 -тгк канал проекта подписывайтесь
 
-VPN-клиент в стиле Material 3 для Android и Windows на базе ядра Xray.
+VPN-клиент в стиле Material 3 для Android, Windows и Linux на базе ядра Xray.
 
 ## Возможности
 
 - Протоколы VLESS (включая Reality), VMess, Trojan и Shadowsocks.
 - Импорт серверов по ссылкам и подпискам (base64-список или список ссылок).
-- Автообновление серверов из подписки при входе в приложение (Android и Windows).
-- Проверка задержки серверов и сортировка по имени или пингу на Android и Windows.
+- Автообновление серверов из подписки при входе в приложение (Android, Windows и Linux).
+- Проверка задержки серверов и сортировка по имени или пингу на Android, Windows и Linux.
+- Падающий снег на фоне на всех платформах: на Android и Windows — в составе интерфейса, на Linux — в окне Avalonia; цвет снежинок подстраивается под светлую и тёмную тему.
 - Material 3: светлая и тёмная тема, динамические цвета Android 12+, выбор акцентного цвета.
+- Linux-версия на Avalonia (.NET 10): общее с Windows ядро HappM3.Core, режимы TUN (весь трафик системы через туннель Xray) и локального прокси (SOCKS5 10808 / HTTP 10809), проверка пинга, подписки и настройки темы; PKGBUILD для Arch Linux настраивает capabilities для TUN автоматически.
 - Жидкое стекло в стиле iOS 26 на Android: полупрозрачные карточки и капсулы, блики по краям, плавающая нижняя панель вкладок и размытый фон; включается и выключается в настройках (включено по умолчанию).
 - Кнопка подключения на главном экране расположена внизу и оформлена как плавающая стеклянная кнопка с таймером соединения.
 - Собственный фон приложения из галереи (Android); размытая версия фона готовится один раз и кэшируется, чтобы интерфейс не лагал.
@@ -23,7 +25,10 @@ VPN-клиент в стиле Material 3 для Android и Windows на баз�
 
 - `app/` — Android-приложение (Kotlin, Jetpack Compose, Material 3).
 - `windows/HappM3/` — WPF-клиент для Windows.
-- `windows/HappM3.Core/` — общая логика: парсинг ссылок, генерация конфигурации Xray, настройки.
+- `windows/HappM3.Core/` — общая логика (мультитаргет `net10.0-windows;net10.0`): парсинг ссылок, генерация конфигурации Xray, настройки; используется Windows- и Linux-клиентами.
+- `linux/HappM3.Linux/` — клиент для Linux на Avalonia (.NET 10).
+- `linux/packaging/happm3.desktop` — ярлык рабочего стола для Linux.
+- `packaging/arch/PKGBUILD` — пакет `happm3-bin` для Arch Linux (устанавливает TUN-capabilities на ядро Xray).
 - `windows/HappM3.SelfTest/` — самопроверки парсера и конфигурации.
 - `windows/HappM3.Setup/` и `windows/make-setup.ps1` — установщик Windows.
 - `windows/samples/` — примеры конфигураций Xray для отладки.
@@ -46,6 +51,30 @@ APK появится в `app/build/outputs/apk/release/app-release.apk`. Release
 1. Положите в `windows/HappM3/Assets/` файлы `xray.exe`, `wintun.dll`, `geoip.dat`, `geosite.dat`.
 2. Соберите приложение: `dotnet publish windows/HappM3/HappM3.csproj -c Release -r win-x64 -o windows/release`.
 3. Соберите установщик: `powershell -ExecutionPolicy Bypass -File windows/make-setup.ps1`.
+
+## Сборка Linux
+
+Требования: .NET SDK 10 (сборка возможна и на Windows/Linux).
+
+1. Положите в `linux/HappM3.Linux/Assets/` файлы `xray` (Linux-бинарник Xray-core с поддержкой TUN, например из `Xray-linux-64.zip`), `geoip.dat`, `geosite.dat`.
+2. Опубликуйте приложение:
+   `dotnet publish linux/HappM3.Linux/HappM3.Linux.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o linux/publish`
+3. Рядом с бинарником `HappM3` должна лежать папка `core/` с `xray`, `geoip.dat`, `geosite.dat` (публикация копирует её автоматически).
+4. Запустите `./HappM3`. Для режима TUN ядру нужны права: либо пакет Arch Linux, либо `sudo setcap cap_net_admin,cap_net_raw+ep /путь/к/core/xray` (или запуск от root). Без них доступен режим «Локальный прокси»: SOCKS5 `127.0.0.1:10808`, HTTP `127.0.0.1:10809`.
+
+Настройки и серверы Linux-версия хранит в `~/.config/HappM3`, рабочие файлы ядра — в `~/.local/share/HappM3`.
+
+### Arch Linux
+
+В релизе публикуется готовый архив `HappM3-Linux-x64.tar.gz` и файл `PKGBUILD`. Сборка пакета:
+
+```bash
+git clone https://github.com/Xima67/happ-m3.git
+cd happ-m3/packaging/arch
+makepkg -si
+```
+
+Либо скачайте `PKGBUILD` из последнего релиза. Пакет `happm3-bin` устанавливает приложение в `/opt/happm3`, ярлык и иконку, а также выставляет `cap_net_admin,cap_net_raw` на `/opt/happm3/core/xray`, поэтому режим TUN работает без запуска от root. Для портативного архива выполните `chmod +x HappM3 core/xray`.
 
 ## Обновления Android
 
@@ -84,7 +113,7 @@ Windows-приложение проверяет манифест `https://xima67
 
 ## Публикация новой сборки
 
-Скрипт `tools/publish-release.ps1` автоматизирует выпуск: увеличивает версию Android и Windows (по умолчанию следующий minor и `versionCode + 1`), запускает тесты и сборку APK, собирает Windows-приложение и установщик, коммитит и отправляет исходники в `main`, создаёт GitHub Release с тегом `v<версия>`, загружает `HappM3.apk` и `HappM3-Setup.exe`, затем обновляет `docs/update.json` и `docs/windows-update.json` на GitHub Pages и проверяет оба манифеста.
+Скрипт `tools/publish-release.ps1` автоматизирует выпуск: увеличивает версию Android, Windows и Linux (по умолчанию следующий minor и `versionCode + 1`), запускает тесты и сборку APK, собирает Windows-приложение с установщиком и Linux-приложение (`dotnet publish -r linux-x64`, self-contained single-file) в архив `HappM3-Linux-x64.tar.gz`, обновляет `packaging/arch/PKGBUILD` (версия и SHA-256 архива), коммитит и отправляет исходники в `main`, создаёт GitHub Release с тегом `v<версия>`, загружает `HappM3.apk`, `HappM3-Setup.exe`, `HappM3-Linux-x64.tar.gz` и `PKGBUILD`, затем обновляет `docs/update.json` и `docs/windows-update.json` на GitHub Pages и проверяет оба манифеста.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/publish-release.ps1
@@ -95,6 +124,7 @@ powershell -ExecutionPolicy Bypass -File tools/publish-release.ps1 -Version 1.2.
 
 ## Примечания
 
-- Бинарные зависимости и готовые сборки (APK, EXE, установщик) в репозиторий не включены.
+- Бинарные зависимости и готовые сборки (APK, EXE, установщик, Linux-архив) в репозиторий не включены.
+- В Linux-версии системный прокси не меняется: в режиме локального прокси укажите SOCKS5/HTTP вручную; в режиме TUN маршрут по умолчанию (IPv4 и IPv6) и DNS направляются через Xray.
 - Проект использует сторонние компоненты Xray-core, libv2ray и Wintun; при распространении соблюдайте их лицензии.
   

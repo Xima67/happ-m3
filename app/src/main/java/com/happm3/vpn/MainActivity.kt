@@ -79,6 +79,7 @@ import com.happm3.vpn.ui.LiquidGlassBackdrop
 import com.happm3.vpn.ui.LocalLiquidGlass
 import com.happm3.vpn.ui.ServersScreen
 import com.happm3.vpn.ui.SettingsScreen
+import com.happm3.vpn.ui.SnowfallBackground
 import com.happm3.vpn.util.createGlassBackground
 import com.happm3.vpn.vpn.HappVpnService
 import kotlinx.coroutines.Dispatchers
@@ -197,6 +198,7 @@ class MainActivity : ComponentActivity() {
                                 .background(scrim)
                         )
                     }
+                    SnowfallBackground(modifier = Modifier.fillMaxSize())
                     AppRoot(
                         viewModel = viewModel,
                         hasPhotoBackground = photo != null,

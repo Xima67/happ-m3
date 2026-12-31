@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Version = "",
     [string]$Notes = "",
     [string]$NotesFile = "",
@@ -175,6 +175,92 @@ function Push-Main {
     }
 }
 
+function New-LinuxArchive {
+    param(
+        [string]$BundleRoot,
+        [string]$FolderName,
+        [string]$ArchivePath
+    )
+    $tarExe = Resolve-Executable -EnvironmentValue $env:TAR_EXE -Candidates @("$env:SystemRoot\System32\tar.exe") -CommandName 'tar.exe'
+    $tarPath = "$ArchivePath.tar"
+    if (Test-Path -LiteralPath $tarPath) { Remove-Item -LiteralPath $tarPath -Force }
+    if (Test-Path -LiteralPath $ArchivePath) { Remove-Item -LiteralPath $ArchivePath -Force }
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $tarOutput = & $tarExe '-cf' $tarPath '-C' $BundleRoot $FolderName 2>&1
+        $tarExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+    if ($tarExit -ne 0) {
+        throw "tar failed with exit code ${tarExit}: $($tarOutput -join ' ')"
+    }
+
+    # Normalize Unix permissions and recompute header checksums (Windows tar loses the exec bit).
+    $bytes = [System.IO.File]::ReadAllBytes($tarPath)
+    $ascii = [System.Text.Encoding]::ASCII
+    $position = 0
+    while ($position + 512 -le $bytes.Length) {
+        $allZero = $true
+        for ($i = 0; $i -lt 512; $i++) {
+            if ($bytes[$position + $i] -ne 0) { $allZero = $false; break }
+        }
+        if ($allZero) { break }
+        $nameEnd = 0
+        while ($nameEnd -lt 100 -and $bytes[$position + $nameEnd] -ne 0) { $nameEnd++ }
+        $entryName = [System.Text.Encoding]::UTF8.GetString($bytes, $position, $nameEnd)
+        $typeFlag = [char]$bytes[$position + 156]
+        $sizeField = $ascii.GetString($bytes, $position + 124, 12).Trim([char]0, [char]32)
+        [int64]$size = 0
+        if ($sizeField.Length -gt 0) { $size = [Convert]::ToInt64($sizeField, 8) }
+        $mode = '0000644'
+        if ($typeFlag -eq '5') {
+            $mode = '0000755'
+        } elseif ($entryName -eq "$FolderName/HappM3" -or $entryName -eq "$FolderName/core/xray") {
+            $mode = '0000755'
+        }
+        $modeBytes = $ascii.GetBytes($mode + [char]0)
+        [Array]::Copy($modeBytes, 0, $bytes, $position + 100, 8)
+        for ($i = 148; $i -lt 156; $i++) { $bytes[$position + $i] = 32 }
+        $sum = 0
+        for ($i = 0; $i -lt 512; $i++) { $sum += $bytes[$position + $i] }
+        $checksum = $ascii.GetBytes(([Convert]::ToString($sum, 8)).PadLeft(6, [char]'0') + [char]0 + ' ')
+        [Array]::Copy($checksum, 0, $bytes, $position + 148, 8)
+        $position += 512 + [int64]([Math]::Floor(($size + 511) / 512) * 512)
+    }
+    [System.IO.File]::WriteAllBytes($tarPath, $bytes)
+
+    $input = [System.IO.File]::OpenRead($tarPath)
+    try {
+        $output = [System.IO.File]::Create($ArchivePath)
+        try {
+            $gzip = New-Object System.IO.Compression.GZipStream($output, [System.IO.Compression.CompressionLevel]::Optimal)
+            try { $input.CopyTo($gzip) } finally { $gzip.Dispose() }
+        } finally {
+            $output.Dispose()
+        }
+    } finally {
+        $input.Dispose()
+    }
+    Remove-Item -LiteralPath $tarPath -Force
+}
+
+function Update-Pkgbuild {
+    param(
+        [string]$Path,
+        [string]$Version,
+        [string]$Sha256
+    )
+    if (-not (Test-Path -LiteralPath $Path)) {
+        throw "PKGBUILD not found: $Path"
+    }
+    $text = [System.IO.File]::ReadAllText($Path, [System.Text.Encoding]::UTF8)
+    $text = [regex]::Replace($text, '(?m)^pkgver=.*$', "pkgver=$Version")
+    $text = [regex]::Replace($text, "(?m)^sha256sums=\(.*\)\s*$", "sha256sums=('$Sha256')")
+    [System.IO.File]::WriteAllText($Path, $text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
 function Send-ReleaseAsset {
     param(
         [string]$UploadUrl,
@@ -245,6 +331,17 @@ $WindowsSetupPath = Join-Path $WindowsRoot 'setup\HappM3-Setup.exe'
 $WindowsAppPath = Join-Path $WindowsReleaseDir 'HappM3.exe'
 $WindowsManifestPath = Join-Path $RepoRoot 'docs\windows-update.json'
 
+$LinuxRoot = Join-Path $RepoRoot 'linux'
+$LinuxProject = Join-Path $LinuxRoot 'HappM3.Linux\HappM3.Linux.csproj'
+$LinuxPublishDir = Join-Path $LinuxRoot 'HappM3.Linux\publish'
+$LinuxBundleRoot = Join-Path $LinuxRoot 'bundle'
+$LinuxBundleName = 'HappM3-Linux-x64'
+$LinuxBundleDir = Join-Path $LinuxBundleRoot $LinuxBundleName
+$LinuxArchive = Join-Path $RepoRoot 'HappM3-Linux-x64.tar.gz'
+$LinuxDesktopSource = Join-Path $LinuxRoot 'packaging\happm3.desktop'
+$LinuxIconSource = Join-Path $LinuxRoot 'HappM3.Linux\Assets\happm3.png'
+$PkgbuildPath = Join-Path $RepoRoot 'packaging\arch\PKGBUILD'
+
 $gradlePath = Join-Path $RepoRoot 'app\build.gradle.kts'
 $gradleText = [System.IO.File]::ReadAllText($gradlePath)
 $codeMatch = [regex]::Match($gradleText, '(?m)^\s*versionCode\s*=\s*(\d+)\s*$')
@@ -287,7 +384,7 @@ if ($targetVersion -eq $currentName) {
 }
 
 if (-not $SkipBuild) {
-    foreach ($projectPath in @($WindowsAppProject, $WindowsSetupProject)) {
+    foreach ($projectPath in @($WindowsAppProject, $WindowsSetupProject, $LinuxProject)) {
         $projectText = [System.IO.File]::ReadAllText($projectPath)
         if ($projectText -notmatch '<Version>[^<]+</Version>') {
             throw "Could not find <Version> in $projectPath"
@@ -295,7 +392,7 @@ if (-not $SkipBuild) {
         $updatedProject = [regex]::Replace($projectText, '<Version>[^<]+</Version>', "<Version>$targetVersion</Version>")
         [System.IO.File]::WriteAllText($projectPath, $updatedProject, $Utf8NoBom)
     }
-    Write-Output "Set Windows app and installer version to $targetVersion"
+    Write-Output "Set Windows app, installer and Linux app version to $targetVersion"
 }
 
 if (-not [string]::IsNullOrWhiteSpace($NotesFile)) {
@@ -318,7 +415,7 @@ if (-not $SkipBuild) {
     $previousErrorAction = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        & $GradleExe ':app:testDebugUnitTest' ':app:assembleRelease' '--console=plain'
+        & $GradleExe '-p' $RepoRoot ':app:testDebugUnitTest' ':app:assembleRelease' '--console=plain'
         $gradleExit = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $previousErrorAction
@@ -375,6 +472,45 @@ if (-not $SkipBuild) {
     if ($setupExit -ne 0) {
         throw "Windows installer build failed with exit code $setupExit"
     }
+
+    $linuxRequiredAssets = @('xray', 'geoip.dat', 'geosite.dat')
+    foreach ($asset in $linuxRequiredAssets) {
+        $assetPath = Join-Path $LinuxRoot "HappM3.Linux\Assets\$asset"
+        if (-not (Test-Path -LiteralPath $assetPath)) {
+            throw "Linux asset not found: $assetPath"
+        }
+    }
+    if (Test-Path -LiteralPath $LinuxPublishDir) {
+        Remove-Item -LiteralPath $LinuxPublishDir -Recurse -Force
+    }
+    Write-Output "Publishing Linux app..."
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $DotnetExe publish $LinuxProject -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o $LinuxPublishDir -v q --nologo
+        $linuxPublishExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+    if ($linuxPublishExit -ne 0) {
+        throw "Linux publish failed with exit code $linuxPublishExit"
+    }
+    foreach ($relative in @('HappM3', 'core\xray', 'core\geoip.dat', 'core\geosite.dat')) {
+        $fullPath = Join-Path $LinuxPublishDir $relative
+        if (-not (Test-Path -LiteralPath $fullPath)) {
+            throw "Linux publish output missing: $fullPath"
+        }
+    }
+    if (Test-Path -LiteralPath $LinuxBundleRoot) {
+        Remove-Item -LiteralPath $LinuxBundleRoot -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path (Join-Path $LinuxBundleDir 'core') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $LinuxPublishDir 'HappM3') -Destination $LinuxBundleDir -Force
+    Copy-Item -Path (Join-Path $LinuxPublishDir 'core\*') -Destination (Join-Path $LinuxBundleDir 'core') -Force
+    Copy-Item -LiteralPath $LinuxDesktopSource -Destination (Join-Path $LinuxBundleDir 'happm3.desktop') -Force
+    Copy-Item -LiteralPath $LinuxIconSource -Destination (Join-Path $LinuxBundleDir 'happm3.png') -Force
+    New-LinuxArchive -BundleRoot $LinuxBundleRoot -FolderName $LinuxBundleName -ArchivePath $LinuxArchive
+    Write-Output "Linux archive ready: $LinuxArchive"
 }
 
 $builtApk = Join-Path $RepoRoot 'app\build\outputs\apk\release\app-release.apk'
@@ -432,6 +568,18 @@ if (-not $appVersionMatch.Success -or $appVersionMatch.Value -ne $targetVersion)
 $hasSetup = $true
 $setupUrl = "https://github.com/$Owner/$Repo/releases/download/$releaseTag/HappM3-Setup.exe"
 
+if (-not (Test-Path -LiteralPath $LinuxArchive)) {
+    throw "Linux archive not found at $LinuxArchive"
+}
+$linuxInfo = Get-Item -LiteralPath $LinuxArchive
+$linuxSize = $linuxInfo.Length
+$linuxSha = (Get-FileHash -LiteralPath $LinuxArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+Update-Pkgbuild -Path $PkgbuildPath -Version $targetVersion -Sha256 $linuxSha
+$pkgbuildSha = (Get-FileHash -LiteralPath $PkgbuildPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$linuxUrl = "https://github.com/$Owner/$Repo/releases/download/$releaseTag/HappM3-Linux-x64.tar.gz"
+$pkgbuildUrl = "https://github.com/$Owner/$Repo/releases/download/$releaseTag/PKGBUILD"
+Write-Output "Linux archive ready: $LinuxArchive ($linuxSize bytes, SHA-256 $linuxSha)"
+
 Invoke-Git -Arguments @('-C', $RepoRoot, 'config', 'user.name', 'Xima67') -FailureMessage 'Failed to configure git user.name' | Out-Null
 Invoke-Git -Arguments @('-C', $RepoRoot, 'config', 'user.email', 'xima14886@gmail.com') -FailureMessage 'Failed to configure git user.email' | Out-Null
 Invoke-Git -Arguments @('-C', $RepoRoot, 'add', '-A') -FailureMessage 'Failed to stage changes' | Out-Null
@@ -451,9 +599,11 @@ if ($null -eq $release) {
         '',
         "Android APK: versionCode $targetCode, SHA-256 $apkSha",
         "Windows installer: version $targetVersion, SHA-256 $setupSha",
+        "Linux x86_64: HappM3-Linux-x64.tar.gz, SHA-256 $linuxSha; Arch Linux PKGBUILD прилагается отдельным файлом.",
         '',
         'Android checks for updates automatically and asks the user to confirm installation.',
-        'Windows checks windows-update.json, downloads the installer, verifies SHA-256 and restarts through the installer.'
+        'Windows checks windows-update.json, downloads the installer, verifies SHA-256 and restarts through the installer.',
+        'Linux: распакуйте архив, выполните chmod +x HappM3 core/xray и запустите ./HappM3; для TUN выдайте capabilities: sudo setcap cap_net_admin,cap_net_raw+ep core/xray (в пакете Arch это уже сделано).'
     ) -join "`n"
     $release = Invoke-GitHub -Method 'POST' -Uri "$GitHubApi/releases" -Body @{
         tag_name = $releaseTag
@@ -478,6 +628,8 @@ $assetsToUpload = @(@{ Name = 'HappM3.apk'; Path = $finalApk; Sha256 = $apkSha }
 if ($hasSetup) {
     $assetsToUpload += @{ Name = 'HappM3-Setup.exe'; Path = $setupPath; Sha256 = $setupSha }
 }
+$assetsToUpload += @{ Name = 'HappM3-Linux-x64.tar.gz'; Path = $LinuxArchive; Sha256 = $linuxSha }
+$assetsToUpload += @{ Name = 'PKGBUILD'; Path = $PkgbuildPath; Sha256 = $pkgbuildSha }
 foreach ($item in $assetsToUpload) {
     foreach ($old in $existingAssets) {
         if ($old.name -eq $item.Name) {
@@ -576,5 +728,7 @@ if (-not $windowsVerified) {
 Write-Output "Release $releaseTag published: $releaseUrl"
 Write-Output "APK: $apkUrl"
 Write-Output "Windows: $setupUrl"
+Write-Output "Linux: $linuxUrl"
+Write-Output "Arch PKGBUILD: $pkgbuildUrl"
 Write-Output "Android OTA manifest: $($pagesBase)update.json"
 Write-Output "Windows OTA manifest: $($pagesBase)windows-update.json"
