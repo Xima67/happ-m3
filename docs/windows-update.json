@@ -1,8 +1,8 @@
 {
-    "version":  "1.5.1",
-    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.5.1/HappM3-Setup.exe",
-    "sha256":  "8740d862da4d865d4a347b34cdd9f4a915af2243fa5a9919c3fb0b4a0d40b1ff",
-    "size":  83648285,
-    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.5.1",
-    "notes":  "Happ M3 1.5.1\n\nAndroid:\n- Кнопка подключения внизу экрана стала больше: 156 dp с крупной иконкой питания.\n- Увеличен отступ прокрутки, чтобы контент не перекрывался кнопкой.\n\nWindows:\n- Функциональных изменений нет; обновление синхронизирует версию."
+    "version":  "1.6.0",
+    "setupUrl":  "https://github.com/Xima67/happ-m3/releases/download/v1.6.0/HappM3-Setup.exe",
+    "sha256":  "dca0e6839c1d3aebf1fcfe1d6b88ab9a13fb866727efae41c9dfb5ed258a23b9",
+    "size":  83648797,
+    "releaseUrl":  "https://github.com/Xima67/happ-m3/releases/tag/v1.6.0",
+    "notes":  "Что нового в Happ M3 1.6.0\n\n- Падающий снег на фоне в Android, Windows и Linux: снежинки подстраиваются под светлую и тёмную тему.\n- Новый клиент для Linux (Avalonia, .NET 10): режим TUN для всего трафика (IPv4 и IPv6) и режим локального прокси (SOCKS5 10808 / HTTP 10809).\n- Общее с Windows ядро HappM3.Core теперь собирается под Linux.\n- Подписки, проверка пинга, сортировка серверов, темы и настройки в Linux-версии.\n- Пакет Arch Linux (happm3-bin): установка в /opt/happm3, ярлык и иконка, capabilities cap_net_admin/cap_net_raw для xray настраиваются автоматически.\n- В релизе: HappM3.apk, HappM3-Setup.exe, HappM3-Linux-x64.tar.gz и PKGBUILD."
 }
